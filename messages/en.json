@@ -783,5 +783,11 @@
   "promo.details": "Details",
   "promo.region": "From the Center",
   "form.showPassword": "Show password",
-  "form.hidePassword": "Hide password"
+  "form.hidePassword": "Hide password",
+  "list.category": "Category",
+  "list.chip.category": "Category: {v}",
+  "news.mentions": "People mentioned",
+  "video.watchElsewhere": "Watch the video",
+  "home.forum.lead": "Recorded cultural meetings held by the Center on the history, heritage and people of Hadhramout.",
+  "authors.news": "In the news"
 }

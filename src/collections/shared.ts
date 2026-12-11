@@ -54,6 +54,9 @@ export const contentAccess = {
   delete: isAdmin,
 };
 
+/** Days in the admin are written with the month's name («28 نوفمبر 2026»), never as figures (the Center's meeting, 2026-11-28). */
+export const DAY_PICKER = { pickerAppearance: 'dayOnly', displayFormat: 'd MMMM yyyy' } as const;
+
 const STATUS_OPTIONS = [
   { label: L('مسودة', 'Draft'), value: 'draft' },
   { label: L('منشور', 'Published'), value: 'published' },
@@ -156,7 +159,7 @@ export function baseFields(opts: { body?: boolean; cover?: boolean; date?: boole
         type: 'date',
         index: true,
         label: L('تاريخ النشر', 'Publication date'),
-        admin: { position: 'sidebar', date: { pickerAppearance: 'dayOnly', displayFormat: 'yyyy-MM-dd' } },
+        admin: { position: 'sidebar', date: DAY_PICKER },
       },
       {
         name: 'datePrecision',

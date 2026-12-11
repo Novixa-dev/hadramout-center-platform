@@ -34,7 +34,7 @@ import { StaticPage, pageMetadata } from '../../../../../components/StaticPage.t
 import { MOVED_PAGES } from '../../../../../lib/nav.ts';
 import { canOrder } from '../../../../../lib/platform-requests.ts';
 import { AddToCart } from '../../../../../components/client/StoreCart.tsx';
-import { googleCalendarUrl } from '../../../../../lib/calendar.ts';
+import { googleCalendarUrl, isUpcoming } from '../../../../../lib/calendar.ts';
 import { safeHref, youtubeId } from '../../../../../lib/media-links.ts';
 
 /** The second segment of an editor page's URL (lowercase words and hyphens). */
@@ -210,7 +210,12 @@ export default async function DetailPage({ params, searchParams }: Props) {
   const participants = (isEvent && Array.isArray(doc.participants) ? doc.participants : []) as { id?: string; name: string; role: string }[];
   const supporters = (isEvent && Array.isArray(doc.supporters) ? doc.supporters : []) as { name: string }[];
   const clips = (type === 'video' && Array.isArray(doc.clips) ? doc.clips : []) as { id?: string; title?: string | null; youtubeId?: string | null; url?: string | null }[];
-  const googleCal = isEvent && eventDate
+  // a past event cannot be added to a calendar (the Center's meeting, 2026-11-28)
+  const upcoming = isEvent && eventDate ? isUpcoming((doc.endDate as string | null | undefined) ?? eventDate) : false;
+  const mentions = (type === 'news' && Array.isArray(doc.mentions) ? doc.mentions : []).filter((a): a is { id: number; name: string; honorific?: string | null } => typeof a === 'object' && a !== null);
+  const video = youtubeId(doc.youtubeId as string | null) ?? youtubeId(doc.embedUrl as string | null);
+  const otherVideo = type === 'video' && !video ? safeHref(doc.embedUrl as string | null) : null;
+  const googleCal = upcoming && eventDate
     ? googleCalendarUrl({ uid: `${section}-${doc.id}`, host: new URL(absolute('')).host, title: doc.title, start: eventDate, end: (doc.endDate as string | undefined) ?? undefined, location: doc.venue ? String(doc.venue) : undefined, url })
     : null;
   const source = citeSourceOf(type, doc, url, locale, t('book.noYear'));
@@ -271,6 +276,7 @@ export default async function DetailPage({ params, searchParams }: Props) {
       {magazine ? <span><Icon name="book" />{t('meta.publishedIn')} <Link href={docHref(ctx, 'magazine', magazine.id)}>{magazine.title}</Link></span> : null}
       {minutes ? <span><Icon name="clock" />{t('meta.readingTime', { count: minutes })}</span> : null}
       {doc.dateline ? <span><Icon name="pin" />{String(doc.dateline)}</span> : null}
+      {type === 'news' && category ? <span><Icon name="tag" /><Link href={`${href('/news')}?category=${category.id}`}>{category.name}</Link></span> : null}
     </div>
   );
 
@@ -284,9 +290,9 @@ export default async function DetailPage({ params, searchParams }: Props) {
       ) : null}
       {type === 'book' && canOrder(doc.storeStatus) ? <AddToCart id={doc.id} title={doc.title} add={t('store.add')} added={t('store.added')} remove={t('store.remove')} cartHref={`${href('/store')}#cart`} viewCart={t('store.viewCart')} /> : null}
       {type === 'book' ? <Link className="btn btn--gold" href={`${href('/contact')}?kind=book_request&book=${doc.id}&subject=${encodeURIComponent(t('contact.form.bookRequest', { title: doc.title }))}`}>{t('book.request')}</Link> : null}
-      {isEvent && eventDate ? <a className="btn btn--primary" href={`/api/hc/ics/${section}/${doc.id}.ics?lang=${locale}`}><Icon name="calendar" /> {t('event.addToCalendar')}</a> : null}
+      {upcoming ? <a className="btn btn--primary" href={`/api/hc/ics/${section}/${doc.id}.ics?lang=${locale}`}><Icon name="calendar" /> {t('event.addToCalendar')}</a> : null}
       {googleCal ? <a className="btn btn--secondary" href={googleCal} target="_blank" rel="noopener noreferrer"><Icon name="calendar" /> {t('event.addToGoogle')}<span className="sr-only"> ({t('a11y.newWindow')})</span></a> : null}
-      {pdf || type === 'book' || isEvent ? <span className="actions__sep" aria-hidden="true" /> : null}
+      {pdf || type === 'book' || upcoming ? <span className="actions__sep" aria-hidden="true" /> : null}
       {canCite ? <CitePanel label={t('tools.cite')} title={t('cite.title')} note={t('cite.note')} copyLabel={t('tools.copy')} copiedLabel={t('tools.copied')} exportLabel={t('cite.export')} closeLabel={t('nav.close')} styles={styles} files={files} /> : null}
       <ShareMenu label={t('tools.share')} title={doc.title} url={url} copyLink={t('tools.copyLink')} copied={t('tools.copied')} closeLabel={t('nav.close')} targets={{ whatsapp: t('share.whatsapp'), telegram: t('share.telegram'), x: t('share.x'), facebook: t('share.facebook') }} />
       {canCite ? <SaveButton id={`${type}:${doc.id}`} title={doc.title} url={href(`/${section}/${id}`)} type={type} labels={{ save: t('tools.save'), saved: t('tools.saved') }} /> : null}
@@ -487,10 +493,15 @@ export default async function DetailPage({ params, searchParams }: Props) {
               </section>
             ) : null}
 
-            {(type === 'video' || isEvent) && doc.youtubeId ? (
+            {otherVideo ? (
+              <p style={{ marginBlock: 'var(--space-5)' }}>
+                <a className="btn btn--primary" href={otherVideo} target="_blank" rel="noopener noreferrer"><Icon name="play" /> {t('video.watchElsewhere')}<span className="sr-only"> ({t('a11y.newWindow')})</span></a>
+              </p>
+            ) : null}
+            {(type === 'video' || isEvent) && video ? (
               <div style={{ marginBlock: 'var(--space-5)' }}>
-                <VideoFacade youtubeId={String(doc.youtubeId)} title={doc.title} label={t('video.play')} poster={`https://i.ytimg.com/vi/${doc.youtubeId}/hqdefault.jpg`} />
-                <p style={{ marginBlockStart: '0.6rem' }}><a href={`https://www.youtube.com/watch?v=${doc.youtubeId}`} target="_blank" rel="noopener noreferrer">{t('video.watchYoutube')} <Icon name="external" /></a></p>
+                <VideoFacade youtubeId={video} title={doc.title} label={t('video.play')} poster={`https://i.ytimg.com/vi/${video}/hqdefault.jpg`} />
+                <p style={{ marginBlockStart: '0.6rem' }}><a href={`https://www.youtube.com/watch?v=${video}`} target="_blank" rel="noopener noreferrer">{t('video.watchYoutube')} <Icon name="external" /></a></p>
               </div>
             ) : null}
 
@@ -526,6 +537,15 @@ export default async function DetailPage({ params, searchParams }: Props) {
 
             {proseBlock}
             {sourcesBlock}
+
+            {mentions.length ? (
+              <section className="event-people" aria-labelledby="mentions-h">
+                <h2 id="mentions-h" className="event-people__title">{t('news.mentions')}</h2>
+                <ul>
+                  {mentions.map((a) => <li key={a.id}><Link href={href(`/authors/${a.id}`)}>{a.honorific ? `${a.honorific} ` : ''}{a.name}</Link></li>)}
+                </ul>
+              </section>
+            ) : null}
 
             {isEvent && tracks.length > 0 ? (
               <section style={{ marginBlockStart: 'var(--space-8)' }} aria-labelledby="tracks-h">

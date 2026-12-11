@@ -26,6 +26,7 @@ export const Categories: CollectionConfig = {
       options: [
         { label: L('مقالات', 'Articles'), value: 'article' },
         { label: L('كتب', 'Books'), value: 'book' },
+        { label: L('الأخبار', 'News'), value: 'news' },
       ],
       label: L('يخص', 'Applies to'),
     },

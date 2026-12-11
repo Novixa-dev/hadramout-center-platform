@@ -430,3 +430,20 @@ export async function listNavPages(lang: string): Promise<NavPageDoc[]> {
   });
   return (res.docs as unknown as NavPageDoc[]).filter((d) => d.navPlacement && d.navPlacement !== ('none' as never));
 }
+
+/** Published news an editor linked to this person («أسماء ذُكرت»), newest first. */
+export async function newsMentioning(authorId: number, lang: string, limit = 12): Promise<Doc[]> {
+  const payload = await getPayloadClient();
+  const res = await payload.find({
+    collection: 'news',
+    where: { and: [PUBLISHED, { mentions: { contains: authorId } }] },
+    sort: '-publishedAt',
+    limit,
+    depth: 1,
+    locale: lang as never,
+    fallbackLocale: 'ar',
+    overrideAccess: false,
+    select: { body: false } as never,
+  });
+  return res.docs as unknown as Doc[];
+}

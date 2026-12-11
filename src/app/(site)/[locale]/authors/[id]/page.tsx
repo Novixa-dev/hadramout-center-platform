@@ -2,11 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { absolute, isLocale, makeCtx } from '../../../../../lib/ctx.ts';
-import { getAuthor, getSite } from '../../../../../lib/data.ts';
+import { getAuthor, getSite, newsMentioning } from '../../../../../lib/data.ts';
 import { queryArchive } from '../../../../../lib/facets.ts';
 import { buildMetadata } from '../../../../../lib/seo.ts';
 import { breadcrumbJsonLd, jsonLdString, personJsonLd } from '../../../../../lib/jsonld.ts';
-import { BookCard, EntryList, SectionHead } from '../../../../../components/Cards.tsx';
+import { BookCard, EntryList, SectionHead, Tile } from '../../../../../components/Cards.tsx';
 import { PageHead } from '../../../../../components/PageHead.tsx';
 
 type Props = { params: Promise<{ locale: string; id: string }> };
@@ -17,12 +17,14 @@ async function load(locale: string, id: string) {
   if (!isLocale(locale) || !/^\d+$/.test(id)) return null;
   const author = await getAuthor(Number(id), locale);
   if (!author) return null;
-  const [articles, books] = await Promise.all([
+  const [articles, books, news] = await Promise.all([
     queryArchive({ type: 'article', lang: locale, author: author.id, limit: ARTICLES_SHOWN }),
     queryArchive({ type: 'book', lang: locale, author: author.id, limit: 60 }),
+    newsMentioning(author.id, locale),
   ]);
-  if (articles.total + books.total === 0) return null; // only authors with published work have a page
-  return { author, articles, books };
+  // a page needs something to show: published work, a biography, or news that names the person
+  if (articles.total + books.total + news.length === 0 && !author.bio) return null;
+  return { author, articles, books, news };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -52,7 +54,7 @@ export default async function AuthorPage({ params }: Props) {
   const ctx = makeCtx(locale);
   const { t, href, lang } = ctx;
   const site = await getSite(locale);
-  const { author, articles, books } = data;
+  const { author, articles, books, news } = data;
   const works = [...books.docs.map((d) => ({ name: d.title, url: absolute(`/${lang.code}/books/${d.id}`) })), ...articles.docs.map((d) => ({ name: d.title, url: absolute(`/${lang.code}/articles/${d.id}`) }))];
   const ld = [
     personJsonLd({ name: author.name, url: absolute(`/${lang.code}/authors/${author.id}`), lang: lang.tag, bio: author.bio, works, org: { name: site.name, origin: absolute(''), logo: absolute('/icons/icon-512.png') } }),
@@ -78,6 +80,12 @@ export default async function AuthorPage({ params }: Props) {
             <SectionHead title={`${t('authors.articles')} (${articles.total})`} id="aa" />
             <EntryList ctx={ctx} docs={articles.docs} type="article" />
             {articles.total > articles.docs.length ? <p style={{ marginBlockStart: 'var(--space-5)' }}><Link className="btn btn--secondary" href={`${href('/articles')}?author=${author.id}`}>{t('authors.allArticles', { count: articles.total })}</Link></p> : null}
+          </section>
+        ) : null}
+        {news.length ? (
+          <section aria-labelledby="an" style={{ marginBlockStart: 'var(--space-8)' }}>
+            <SectionHead title={t('authors.news')} id="an" />
+            <div className="results-grid">{news.map((d) => <Tile key={d.id} ctx={ctx} doc={d} type="news" />)}</div>
           </section>
         ) : null}
       </div>

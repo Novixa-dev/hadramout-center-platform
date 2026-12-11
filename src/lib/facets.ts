@@ -32,7 +32,7 @@ type Raw = Record<string, unknown> & { id: number; title?: string; publishedAt?:
 const id = (v: unknown): number | null => (typeof v === 'number' ? v : v && typeof v === 'object' && typeof (v as { id?: unknown }).id === 'number' ? (v as { id: number }).id : null);
 
 const SELECT: Record<ContentType, Record<string, true>> = {
-  news: { title: true, publishedAt: true, datePrecision: true, cover: true, coverUrl: true, featured: true },
+  news: { title: true, publishedAt: true, datePrecision: true, category: true, cover: true, coverUrl: true, featured: true },
   article: { title: true, publishedAt: true, datePrecision: true, category: true, authors: true, magazine: true, featured: true },
   book: { title: true, publishedAt: true, datePrecision: true, year: true, category: true, authors: true, pdf: true, cover: true, coverUrl: true, featured: true },
   magazine: { title: true, publishedAt: true, datePrecision: true, issueNumber: true, pdf: true, cover: true, coverUrl: true, featured: true },
@@ -89,12 +89,13 @@ export interface Topics {
   uncategorised: number;
 }
 
-export function getTopics(lang: string): Promise<Topics> {
-  return memo(`topics:${lang}`, async () => {
+/** The categories made for articles (the site's topics) or for news, with how many published documents each holds. */
+export function getTopics(lang: string, kind: 'article' | 'news' = 'article'): Promise<Topics> {
+  return memo(`topics:${kind}:${lang}`, async () => {
     const payload: Payload = await getPayloadClient();
     const [cats, rows] = await Promise.all([
-      payload.find({ collection: 'categories', where: { kind: { equals: 'article' } }, limit: 500, pagination: false, depth: 0, locale: lang as never, fallbackLocale: 'ar' }),
-      getRows('article'),
+      payload.find({ collection: 'categories', where: { kind: { equals: kind } }, limit: 500, pagination: false, depth: 0, locale: lang as never, fallbackLocale: 'ar' }),
+      getRows(kind),
     ]);
     const counts = new Map<number, number>();
     let uncategorised = 0;
@@ -180,7 +181,7 @@ export interface ArchiveResult {
 
 export async function queryArchive(p: ArchiveQuery): Promise<ArchiveResult> {
   const info = CONTENT[p.type];
-  const [rows, topics, authorNames] = await Promise.all([getRows(p.type), p.type === 'article' ? getTopics(p.lang) : Promise.resolve(null), p.type === 'article' || p.type === 'book' ? getAuthorNames(p.lang) : Promise.resolve(new Map<number, string>())]);
+  const [rows, topics, authorNames] = await Promise.all([getRows(p.type), p.type === 'article' || p.type === 'news' ? getTopics(p.lang, p.type) : Promise.resolve(null), p.type === 'article' || p.type === 'book' ? getAuthorNames(p.lang) : Promise.resolve(new Map<number, string>())]);
 
   let rank: Map<number, number> | undefined;
   let ids: Set<number> | undefined;

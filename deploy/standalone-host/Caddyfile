@@ -10,7 +10,7 @@
 
 	# The application sets its own security headers (CSP, HSTS, ...): none are added here.
 	request_body {
-		max_size 25MB   # admin media uploads
+		max_size 100MB   # admin uploads: PDFs of up to 65 MB
 	}
 
 	reverse_proxy hadramout-center-app:3000 {

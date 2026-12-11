@@ -783,5 +783,11 @@
   "promo.details": "التفاصيل",
   "promo.region": "إعلان من المركز",
   "form.showPassword": "إظهار كلمة المرور",
-  "form.hidePassword": "إخفاء كلمة المرور"
+  "form.hidePassword": "إخفاء كلمة المرور",
+  "list.category": "التصنيف",
+  "list.chip.category": "التصنيف: {v}",
+  "news.mentions": "أسماء ذُكرت",
+  "video.watchElsewhere": "شاهد الفيديو",
+  "home.forum.lead": "لقاءات ثقافية مسجّلة يديرها المركز حول تاريخ حضرموت وتراثها وأعلامها.",
+  "authors.news": "ورد ذكره في الأخبار"
 }

@@ -3,7 +3,7 @@ import type { Ctx } from '../lib/ctx.ts';
 import { absolute } from '../lib/ctx.ts';
 import type { AnnouncementDoc } from '../lib/data.ts';
 import { formatDate } from '../lib/dates.ts';
-import { googleCalendarUrl } from '../lib/calendar.ts';
+import { googleCalendarUrl, isUpcoming } from '../lib/calendar.ts';
 import { mediaUrl, safeHref } from '../lib/media-links.ts';
 import { sanitizeBody } from '../lib/sanitize.ts';
 import { Icon } from './Icon.tsx';
@@ -18,8 +18,9 @@ export function AnnouncementCard({ ctx, item, host, compact = false }: { ctx: Ct
   const link = safeHref(item.link);
   const attachment = mediaUrl(item.attachment) ?? safeHref(item.attachmentUrl);
   const pageUrl = absolute(`/${lang.code}/announcements#announcement-${item.id}`);
-  const google = item.eventDate
-    ? googleCalendarUrl({ uid: `announcement-${item.id}`, host, title: item.title, start: item.eventDate, location: item.venue ?? undefined, description: item.excerpt ?? undefined, url: pageUrl })
+  const dated = item.eventDate && isUpcoming(item.eventDate) ? item.eventDate : null;
+  const google = dated
+    ? googleCalendarUrl({ uid: `announcement-${item.id}`, host, title: item.title, start: dated, location: item.venue ?? undefined, description: item.excerpt ?? undefined, url: pageUrl })
     : null;
   const Heading = compact ? 'h3' : 'h2';
   return (
@@ -43,7 +44,7 @@ export function AnnouncementCard({ ctx, item, host, compact = false }: { ctx: Ct
                 <Icon name="calendar" /> {t('announcements.google')}
               </a>
             ) : null}
-            {item.eventDate ? (
+            {dated ? (
               <a className="btn btn--ghost btn--sm" href={`/api/hc/ics/announcements/${item.id}.ics?lang=${lang.code}`}>
                 <Icon name="download" /> {t('announcements.ics')}
               </a>
@@ -59,6 +60,12 @@ export function AnnouncementCard({ ctx, item, host, compact = false }: { ctx: Ct
               </a>
             ) : null}
           </div>
+        ) : google ? (
+          <p className="announce-card__actions">
+            <a className="btn btn--ghost btn--sm" href={google} target="_blank" rel="noopener noreferrer">
+              <Icon name="calendar" /> {t('announcements.google')}
+            </a>
+          </p>
         ) : null}
       </div>
     </article>

@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload';
-import { contentAccess, L, localizedText, lockForReviewers, titleText } from './shared.ts';
+import { DAY_PICKER, contentAccess, L, localizedText, lockForReviewers, titleText } from './shared.ts';
 import { revalidateSite } from '../hooks/revalidate.ts';
 
 export const Timeline: CollectionConfig = {
@@ -43,7 +43,7 @@ export const Timeline: CollectionConfig = {
           ],
           label: L('حالة المراجعة', 'Review status'),
         },
-        { name: 'reviewedAt', type: 'date', label: L('تاريخ المراجعة', 'Reviewed on'), admin: { date: { pickerAppearance: 'dayOnly' } } },
+        { name: 'reviewedAt', type: 'date', label: L('تاريخ المراجعة', 'Reviewed on'), admin: { date: DAY_PICKER } },
       ],
     },
     {

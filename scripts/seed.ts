@@ -10,6 +10,7 @@ import { getPayload } from 'payload';
 import config from '@payload-config';
 import { readSnapshot, seedDefaults, seedSnapshot } from '../src/seed/seed.ts';
 import { applyBookRecords, type RawDb } from '../src/seed/book-records.ts';
+import { applyLegacyDb } from '../src/seed/legacy-db.ts';
 import { reindexAll } from '../src/lib/reindex.ts';
 import { checkStaffPassword, ensureStaff, parseStaffAccounts } from '../src/seed/staff.ts';
 import { seedExamplePromotions } from '../src/seed/promotions.ts';
@@ -48,6 +49,8 @@ if (!args.has('defaults-only')) {
 }
 
 log(`✔ book records ${JSON.stringify(await applyBookRecords((payload.db as unknown as { drizzle: RawDb }).drizzle))}`);
+
+log(`✔ legacy database ${JSON.stringify(await applyLegacyDb((payload.db as unknown as { drizzle: RawDb }).drizzle))}`);
 
 if (args.has('example-promotions')) log(`✔ example promotions (drafts): ${await seedExamplePromotions(payload)} added`);
 

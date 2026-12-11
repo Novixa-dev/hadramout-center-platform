@@ -14,7 +14,7 @@ export type FacetName = 'q' | 'topic' | 'year' | 'author' | 'pdf' | 'when' | 'ki
 export type View = 'grid' | 'list' | 'compact';
 
 export const FACETS: Record<ContentType, readonly FacetName[]> = {
-  news: ['q', 'year'],
+  news: ['q', 'topic', 'year'],
   article: ['q', 'topic', 'year', 'author'],
   book: ['q', 'year', 'author', 'pdf'],
   magazine: ['q', 'year', 'pdf'],

@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload';
-import { cleanBody, contentAccess, L, localizedText, lockForReviewers, titleText } from './shared.ts';
+import { cleanBody, contentAccess, DAY_PICKER, L, localizedText, lockForReviewers, titleText } from './shared.ts';
 import { revalidateSite } from '../hooks/revalidate.ts';
 
 export const Audio: CollectionConfig = {
@@ -27,7 +27,7 @@ export const Audio: CollectionConfig = {
       type: 'upload',
       relationTo: 'media',
       label: L('ملف الصوت المرفوع', 'Uploaded audio file'),
-      admin: { description: L('ارفع ملف الصوت (MP3 / M4A / WAV).', 'Upload an audio file (MP3 / M4A / WAV).') },
+      admin: { description: L('ارفع ملف الصوت: MP3 أو MPEG أو M4A أو WAV أو OGG أو AAC أو FLAC، حتى 100 ميغابايت.', 'Upload an audio file: MP3, MPEG, M4A, WAV, OGG, AAC or FLAC, up to 100 MB.') },
     },
     {
       name: 'audioUrl',
@@ -102,7 +102,7 @@ export const Audio: CollectionConfig = {
       name: 'publishedAt',
       type: 'date',
       label: L('تاريخ النشر', 'Published date'),
-      admin: { date: { pickerAppearance: 'dayOnly' }, position: 'sidebar' },
+      admin: { date: DAY_PICKER, position: 'sidebar' },
     },
     {
       name: 'status',

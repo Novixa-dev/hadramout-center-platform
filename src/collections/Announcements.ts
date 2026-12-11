@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload';
-import { cleanBody, contentAccess, L, localizedText, lockForReviewers, titleText } from './shared.ts';
+import { DAY_PICKER, cleanBody, contentAccess, L, localizedText, lockForReviewers, titleText } from './shared.ts';
 import { revalidateSite } from '../hooks/revalidate.ts';
 
 export const Announcements: CollectionConfig = {
@@ -100,7 +100,7 @@ export const Announcements: CollectionConfig = {
       type: 'date',
       label: L('تاريخ انتهاء صلاحية الإعلان', 'Expiration date'),
       admin: {
-        date: { pickerAppearance: 'dayOnly' },
+        date: DAY_PICKER,
         position: 'sidebar',
         description: L('يختفي الإعلان تلقائياً بعد هذا التاريخ. إن تُرك فارغاً ينتهي بعد يوم الفعالية.', 'Hidden automatically after this date. When empty it ends after the event day.'),
       },
@@ -109,7 +109,7 @@ export const Announcements: CollectionConfig = {
       name: 'publishedAt',
       type: 'date',
       label: L('تاريخ النشر', 'Published date'),
-      admin: { date: { pickerAppearance: 'dayOnly' }, position: 'sidebar' },
+      admin: { date: DAY_PICKER, position: 'sidebar' },
     },
     {
       name: 'status',

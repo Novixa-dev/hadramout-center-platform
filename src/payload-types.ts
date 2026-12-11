@@ -540,6 +540,14 @@ export interface News {
    * e.g. Mukalla / Center Media
    */
   dateline?: string | null;
+  /**
+   * Groups similar news. Add news categories under Categories with «Applies to: News».
+   */
+  category?: (number | null) | Category;
+  /**
+   * Writers and researchers the item mentions: listed under it with links to their pages.
+   */
+  mentions?: (number | Author)[] | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -593,6 +601,71 @@ export interface Media {
   };
 }
 /**
+ * Two levels: a main topic, then sub-categories (magazine columns etc.).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories".
+ */
+export interface Category {
+  id: number;
+  name: string;
+  kind: 'article' | 'book' | 'news';
+  /**
+   * Leave empty to make this a top-level topic.
+   */
+  parent?: (number | null) | Category;
+  /**
+   * Lower comes first.
+   */
+  order?: number | null;
+  /**
+   * Shown on the topic page and in search results. Write in Arabic only.
+   */
+  description?: string | null;
+  translationMeta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authors".
+ */
+export interface Author {
+  id: number;
+  /**
+   * e.g. Prof. Dr., Dr., Sheikh, Researcher (separated to keep alphabetical indexing accurate)
+   */
+  honorific?: string | null;
+  /**
+   * Transliterated automatically for other languages.
+   */
+  name: string;
+  /**
+   * Used to merge spellings of the same name.
+   */
+  nameKey?: string | null;
+  bio?: string | null;
+  translationMeta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "articles".
  */
@@ -639,71 +712,6 @@ export interface Article {
   authors?: (number | Author)[] | null;
   category?: (number | null) | Category;
   magazine?: (number | null) | Magazine;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "authors".
- */
-export interface Author {
-  id: number;
-  /**
-   * e.g. Prof. Dr., Dr., Sheikh, Researcher (separated to keep alphabetical indexing accurate)
-   */
-  honorific?: string | null;
-  /**
-   * Transliterated automatically for other languages.
-   */
-  name: string;
-  /**
-   * Used to merge spellings of the same name.
-   */
-  nameKey?: string | null;
-  bio?: string | null;
-  translationMeta?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Two levels: a main topic, then sub-categories (magazine columns etc.).
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories".
- */
-export interface Category {
-  id: number;
-  name: string;
-  kind: 'article' | 'book';
-  /**
-   * Leave empty to make this a top-level topic.
-   */
-  parent?: (number | null) | Category;
-  /**
-   * Lower comes first.
-   */
-  order?: number | null;
-  /**
-   * Shown on the topic page and in search results. Write in Arabic only.
-   */
-  description?: string | null;
-  translationMeta?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -756,6 +764,13 @@ export interface Magazine {
    * e.g. Autumn 2025
    */
   season?: string | null;
+  /**
+   * Upload the file straight from your device, up to 100 MB.
+   */
+  pdfFile?: (number | null) | Media;
+  /**
+   * Filled in by itself when a file is uploaded. Use it only for a file published elsewhere.
+   */
   pdf?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -823,7 +838,11 @@ export interface Book {
   price?: number | null;
   currency?: ('YER' | 'SAR' | 'USD' | 'AED') | null;
   /**
-   * Download link when the book is publicly available.
+   * Upload the file straight from your device, up to 100 MB.
+   */
+  pdfFile?: (number | null) | Media;
+  /**
+   * Filled in by itself when a file is uploaded. Use it only for a file published elsewhere.
    */
   pdf?: string | null;
   updatedAt: string;
@@ -884,6 +903,9 @@ export interface Event {
   timeText?: string | null;
   eventDate?: string | null;
   endDate?: string | null;
+  /**
+   * Paste the video’s YouTube link as it is.
+   */
   youtubeId?: string | null;
   link?: string | null;
   tracks?:
@@ -978,6 +1000,9 @@ export interface ForumEvent {
   timeText?: string | null;
   eventDate?: string | null;
   endDate?: string | null;
+  /**
+   * Paste the video’s YouTube link as it is.
+   */
   youtubeId?: string | null;
   link?: string | null;
   tracks?:
@@ -1063,18 +1088,24 @@ export interface Video {
     | boolean
     | null;
   /**
-   * The part after v= in the YouTube link.
+   * Paste the video’s YouTube link as it is.
    */
   youtubeId?: string | null;
+  /**
+   * When the video is not on YouTube (Facebook, say): a «Watch the video» button opens the link.
+   */
   embedUrl?: string | null;
   guest?: string | null;
   duration?: string | null;
   /**
-   * For a multi-part recording: a YouTube ID or a link per part.
+   * For a programme with several episodes: one post for the programme, and each further episode here. Nothing loads until it is pressed, so the page stays fast.
    */
   clips?:
     | {
         title?: string | null;
+        /**
+         * Paste the video’s YouTube link as it is.
+         */
         youtubeId?: string | null;
         url?: string | null;
         id?: string | null;
@@ -1145,7 +1176,7 @@ export interface Audio {
   id: number;
   title: string;
   /**
-   * Upload an audio file (MP3 / M4A / WAV).
+   * Upload an audio file: MP3, MPEG, M4A, WAV, OGG, AAC or FLAC, up to 100 MB.
    */
   audioFile?: (number | null) | Media;
   /**
@@ -2345,6 +2376,8 @@ export interface NewsSelect<T extends boolean = true> {
   edited?: T;
   translationMeta?: T;
   dateline?: T;
+  category?: T;
+  mentions?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2406,6 +2439,7 @@ export interface BooksSelect<T extends boolean = true> {
   storeStatus?: T;
   price?: T;
   currency?: T;
+  pdfFile?: T;
   pdf?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -2432,6 +2466,7 @@ export interface MagazinesSelect<T extends boolean = true> {
   translationMeta?: T;
   issueNumber?: T;
   season?: T;
+  pdfFile?: T;
   pdf?: T;
   updatedAt?: T;
   createdAt?: T;

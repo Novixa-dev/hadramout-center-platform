@@ -33,6 +33,7 @@
     "staff:ensure": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/staff.ts",
     "import:legacy": "node scripts/import-legacy.ts",
     "import:images": "node scripts/import-images.ts",
+    "legacy:db": "node scripts/legacy-db.ts",
     "knip": "knip --no-progress",
     "manual:pdf": "node scripts/manual-pdf.mjs"
   },

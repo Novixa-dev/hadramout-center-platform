@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload';
-import { cleanBody, contentAccess, L, lockForReviewers, localizedText, titleText } from './shared.ts';
+import { DAY_PICKER, cleanBody, contentAccess, L, lockForReviewers, localizedText, titleText } from './shared.ts';
 import { revalidateSite } from '../hooks/revalidate.ts';
 import { PAGE_BLOCKS } from './page-blocks.ts';
 
@@ -304,7 +304,7 @@ export const Pages: CollectionConfig = {
       name: 'publishedAt',
       type: 'date',
       label: L('تاريخ النشر', 'Publication Date'),
-      admin: { position: 'sidebar', date: { pickerAppearance: 'dayOnly', displayFormat: 'yyyy-MM-dd' } },
+      admin: { position: 'sidebar', date: DAY_PICKER },
     },
     {
       name: 'scheduledPublish',

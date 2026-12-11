@@ -82,5 +82,7 @@ export default buildConfig({
 
   },
   sharp,
+  // an issue of the magazine is a PDF of up to 65 MB; the proxies (deploy/) and Cloudflare stop at 100 MB
+  upload: { limits: { fileSize: 100 * 1024 * 1024 }, abortOnLimit: true },
   plugins: [],
 });

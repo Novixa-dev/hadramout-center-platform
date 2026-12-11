@@ -1,5 +1,6 @@
-import type { CollectionConfig, Field } from 'payload';
-import { baseFields, contentAccess, L, localizedText, localizedUpdate, lockForReviewers, markEdited, titleText } from './shared.ts';
+import type { CollectionBeforeChangeHook, CollectionConfig, Field, Where } from 'payload';
+import { baseFields, contentAccess, DAY_PICKER, L, localizedText, localizedUpdate, lockForReviewers, markEdited, titleText } from './shared.ts';
+import { pdfFields, syncPdfFile, videoLinkField } from './media-fields.ts';
 import { contentHooks } from '../hooks/content.ts';
 import type { CollectionSlug } from '../lib/content-types.ts';
 import { EVENT_KIND_VALUES } from '../lib/list-query.ts';
@@ -12,7 +13,7 @@ function contentCollection(
   slug: CollectionSlug,
   labels: { singular: Record<string, string>; plural: Record<string, string> },
   extra: Field[],
-  opts: { body?: boolean; cover?: boolean; date?: boolean; columns?: string[] } = {},
+  opts: { body?: boolean; cover?: boolean; date?: boolean; columns?: string[]; beforeChange?: CollectionBeforeChangeHook[] } = {},
 ): CollectionConfig {
   const hooks = contentHooks(slug);
   return {
@@ -26,7 +27,7 @@ function contentCollection(
     },
     defaultSort: '-publishedAt',
     access: contentAccess,
-    hooks: { ...hooks, beforeChange: [...(markEdited ?? []), ...(hooks.beforeChange ?? [])] },
+    hooks: { ...hooks, beforeChange: [...(markEdited ?? []), ...(opts.beforeChange ?? []), ...(hooks.beforeChange ?? [])] },
     fields: lockForReviewers([...baseFields(opts), ...extra]),
   };
 }
@@ -40,10 +41,29 @@ const authorsField: Field = {
   admin: { position: 'sidebar' },
 };
 
+/** One category, chosen among those made for this kind of content (Categories → «يخص»). */
+const categoryFor = (kind: 'article' | 'book' | 'news', description?: Record<string, string>): Field => ({
+  name: 'category',
+  type: 'relationship',
+  relationTo: 'categories',
+  label: L('التصنيف', 'Category'),
+  filterOptions: (): Where => ({ kind: { equals: kind } }),
+  admin: { position: 'sidebar', description },
+});
+
 const categoryField: Field = { name: 'category', type: 'relationship', relationTo: 'categories', label: L('التصنيف', 'Category'), admin: { position: 'sidebar' } };
 
 export const News = contentCollection('news', { singular: L('خبر', 'News item'), plural: L('الأخبار', 'News') }, [
   localizedText('dateline', L('سطر المصدر', 'Dateline'), { admin: { position: 'sidebar', description: L('مثال: المكلا / إعلام المركز', 'e.g. Mukalla / Center Media') } }),
+  categoryFor('news', L('يجمع الأخبار المتشابهة. أضف تصنيفات الأخبار من «التصنيفات» واختر «يخص: الأخبار».', 'Groups similar news. Add news categories under Categories with «Applies to: News».')),
+  {
+    name: 'mentions',
+    type: 'relationship',
+    relationTo: 'authors',
+    hasMany: true,
+    label: L('أسماء ذُكرت', 'People mentioned'),
+    admin: { position: 'sidebar', description: L('من ورد ذكرهم في الخبر من الكتّاب والباحثين: تظهر أسماؤهم أسفل الخبر بروابط إلى صفحاتهم.', 'Writers and researchers the item mentions: listed under it with links to their pages.') },
+  },
 ]);
 
 export const Articles = contentCollection(
@@ -109,9 +129,9 @@ export const Books = contentCollection(
         },
       ],
     },
-    { name: 'pdf', type: 'text', label: L('رابط ملف PDF', 'PDF link'), admin: { description: L('رابط تنزيل الكتاب إن كان متاحاً للعموم.', 'Download link when the book is publicly available.') } },
+    ...pdfFields,
   ],
-  { columns: ['title', 'year', 'status'] },
+  { columns: ['title', 'year', 'status'], beforeChange: [syncPdfFile] },
 );
 
 export const Magazines = contentCollection(
@@ -120,9 +140,9 @@ export const Magazines = contentCollection(
   [
     { name: 'issueNumber', type: 'number', required: true, unique: true, index: true, label: L('رقم العدد', 'Issue number'), admin: { position: 'sidebar' } },
     localizedText('season', L('الموسم', 'Season'), { admin: { position: 'sidebar', description: L('مثال: خريف 2025', 'e.g. Autumn 2025') } }),
-    { name: 'pdf', type: 'text', label: L('رابط ملف PDF', 'PDF link') },
+    ...pdfFields,
   ],
-  { columns: ['title', 'issueNumber', 'status'] },
+  { columns: ['title', 'issueNumber', 'status'], beforeChange: [syncPdfFile] },
 );
 
 /** Kinds the Center lists under «الفعاليات» (feedback report 2026-10-27), plus discussion panels from the decade book. */
@@ -171,11 +191,11 @@ const eventFields: Field[] = [
   {
     type: 'row',
     fields: [
-      { name: 'eventDate', type: 'date', label: L('تاريخ الفعالية', 'Event date'), admin: { date: { pickerAppearance: 'dayOnly' } } },
-      { name: 'endDate', type: 'date', label: L('تاريخ الانتهاء', 'End date'), admin: { date: { pickerAppearance: 'dayOnly' } } },
+      { name: 'eventDate', type: 'date', label: L('تاريخ الفعالية', 'Event date'), admin: { date: DAY_PICKER } },
+      { name: 'endDate', type: 'date', label: L('تاريخ الانتهاء', 'End date'), admin: { date: DAY_PICKER } },
     ],
   },
-  { name: 'youtubeId', type: 'text', label: L('معرّف فيديو يوتيوب', 'YouTube video ID') },
+  videoLinkField(),
   { name: 'link', type: 'text', label: L('رابط الحضور', 'Join link') },
   {
     name: 'tracks',
@@ -247,8 +267,8 @@ export const Videos = contentCollection(
   'videos',
   { singular: L('فيديو', 'Video'), plural: L('المرئيات', 'Videos') },
   [
-    { name: 'youtubeId', type: 'text', label: L('معرّف فيديو يوتيوب', 'YouTube video ID'), admin: { description: L('الجزء بعد v= في رابط يوتيوب.', 'The part after v= in the YouTube link.') } },
-    { name: 'embedUrl', type: 'text', label: L('رابط تضمين آخر', 'Other embed URL') },
+    videoLinkField(),
+    { name: 'embedUrl', type: 'text', label: L('رابط الفيديو على منصة أخرى', 'Video link on another platform'), admin: { description: L('إن لم يكن الفيديو على يوتيوب (فيسبوك مثلاً): يظهر زر «شاهد الفيديو» يفتح الرابط.', 'When the video is not on YouTube (Facebook, say): a «Watch the video» button opens the link.') } },
     localizedText('guest', L('الضيف', 'Guest')),
     { name: 'duration', type: 'text', label: L('المدة', 'Duration') },
     {
@@ -256,14 +276,14 @@ export const Videos = contentCollection(
       type: 'array',
       label: L('مقاطع إضافية', 'More clips'),
       labels: { singular: L('مقطع', 'Clip'), plural: L('مقاطع', 'Clips') },
-      admin: { description: L('لسلسلة من عدة أجزاء: معرّف يوتيوب أو رابط لكل مقطع.', 'For a multi-part recording: a YouTube ID or a link per part.') },
+      admin: { description: L('لبرنامج متعدد الحلقات: منشور واحد للبرنامج، وهنا رابط كل حلقة تالية. لا يُحمَّل أي مقطع قبل الضغط عليه، فلا تبطئ الصفحة.', 'For a programme with several episodes: one post for the programme, and each further episode here. Nothing loads until it is pressed, so the page stays fast.') },
       fields: [
         titleText('title', L('عنوان المقطع', 'Clip title')),
         {
           type: 'row',
           fields: [
-            { name: 'youtubeId', type: 'text', label: L('معرّف يوتيوب', 'YouTube ID'), admin: { width: '40%' } },
-            { name: 'url', type: 'text', label: L('أو رابط', 'Or a link'), admin: { width: '60%' } },
+            videoLinkField('50%'),
+            { name: 'url', type: 'text', label: L('أو رابط على منصة أخرى', 'Or a link on another platform'), admin: { width: '50%' } },
           ],
         },
       ],

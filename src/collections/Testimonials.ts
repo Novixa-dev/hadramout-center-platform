@@ -1,5 +1,5 @@
 import type { Access, CollectionConfig, Where } from 'payload';
-import { contentAccess, L, localizedText, lockForReviewers, titleText } from './shared.ts';
+import { DAY_PICKER, contentAccess, L, localizedText, lockForReviewers, titleText } from './shared.ts';
 import { revalidateSite } from '../hooks/revalidate.ts';
 
 /** Visitors (site pages and the public REST API alike) see only published testimonials whose author agreed in writing. */
@@ -62,7 +62,7 @@ export const Testimonials: CollectionConfig = {
       name: 'date',
       type: 'date',
       label: L('تاريخ الشهادة', 'Testimonial date'),
-      admin: { date: { pickerAppearance: 'dayOnly' } },
+      admin: { date: DAY_PICKER },
     },
     {
       name: 'status',
