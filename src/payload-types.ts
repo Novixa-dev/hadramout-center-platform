@@ -67,33 +67,33 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    news: News;
     articles: Article;
     books: Book;
     magazines: Magazine;
+    encyclopedia: Encyclopedia;
+    news: News;
     events: Event;
     'forum-events': ForumEvent;
-    videos: Video;
-    encyclopedia: Encyclopedia;
-    audio: Audio;
     announcements: Announcement;
     promotions: Promotion;
-    partners: Partner;
-    testimonials: Testimonial;
+    videos: Video;
+    audio: Audio;
+    pages: Page;
+    media: Media;
     authors: Author;
     categories: Category;
-    pages: Page;
     timeline: Timeline;
-    media: Media;
-    glossary: Glossary;
-    reviews: Review;
+    partners: Partner;
+    testimonials: Testimonial;
     messages: Message;
-    subscribers: Subscriber;
     orders: Order;
-    pledges: Pledge;
     receipts: Receipt;
+    pledges: Pledge;
     volunteers: Volunteer;
+    reviews: Review;
     members: Member;
+    subscribers: Subscriber;
+    glossary: Glossary;
     'translation-usage': TranslationUsage;
     users: User;
     'payload-kv': PayloadKv;
@@ -111,33 +111,33 @@ export interface Config {
     };
   };
   collectionsSelect: {
-    news: NewsSelect<false> | NewsSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
     books: BooksSelect<false> | BooksSelect<true>;
     magazines: MagazinesSelect<false> | MagazinesSelect<true>;
+    encyclopedia: EncyclopediaSelect<false> | EncyclopediaSelect<true>;
+    news: NewsSelect<false> | NewsSelect<true>;
     events: EventsSelect<false> | EventsSelect<true>;
     'forum-events': ForumEventsSelect<false> | ForumEventsSelect<true>;
-    videos: VideosSelect<false> | VideosSelect<true>;
-    encyclopedia: EncyclopediaSelect<false> | EncyclopediaSelect<true>;
-    audio: AudioSelect<false> | AudioSelect<true>;
     announcements: AnnouncementsSelect<false> | AnnouncementsSelect<true>;
     promotions: PromotionsSelect<false> | PromotionsSelect<true>;
-    partners: PartnersSelect<false> | PartnersSelect<true>;
-    testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
+    videos: VideosSelect<false> | VideosSelect<true>;
+    audio: AudioSelect<false> | AudioSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
-    pages: PagesSelect<false> | PagesSelect<true>;
     timeline: TimelineSelect<false> | TimelineSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
-    glossary: GlossarySelect<false> | GlossarySelect<true>;
-    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
+    partners: PartnersSelect<false> | PartnersSelect<true>;
+    testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
     messages: MessagesSelect<false> | MessagesSelect<true>;
-    subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
-    pledges: PledgesSelect<false> | PledgesSelect<true>;
     receipts: ReceiptsSelect<false> | ReceiptsSelect<true>;
+    pledges: PledgesSelect<false> | PledgesSelect<true>;
     volunteers: VolunteersSelect<false> | VolunteersSelect<true>;
+    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     members: MembersSelect<false> | MembersSelect<true>;
+    subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
+    glossary: GlossarySelect<false> | GlossarySelect<true>;
     'translation-usage': TranslationUsageSelect<false> | TranslationUsageSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -494,9 +494,9 @@ export interface UserAuthOperations {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "news".
+ * via the `definition` "articles".
  */
-export interface News {
+export interface Article {
   id: number;
   title: string;
   /**
@@ -536,18 +536,9 @@ export interface News {
     | number
     | boolean
     | null;
-  /**
-   * e.g. Mukalla / Center Media
-   */
-  dateline?: string | null;
-  /**
-   * Groups similar news. Add news categories under Categories with «Applies to: News».
-   */
+  authors?: (number | Author)[] | null;
   category?: (number | null) | Category;
-  /**
-   * Writers and researchers the item mentions: listed under it with links to their pages.
-   */
-  mentions?: (number | Author)[] | null;
+  magazine?: (number | null) | Magazine;
   updatedAt: string;
   createdAt: string;
 }
@@ -601,40 +592,6 @@ export interface Media {
   };
 }
 /**
- * Two levels: a main topic, then sub-categories (magazine columns etc.).
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories".
- */
-export interface Category {
-  id: number;
-  name: string;
-  kind: 'article' | 'book' | 'news';
-  /**
-   * Leave empty to make this a top-level topic.
-   */
-  parent?: (number | null) | Category;
-  /**
-   * Lower comes first.
-   */
-  order?: number | null;
-  /**
-   * Shown on the topic page and in search results. Write in Arabic only.
-   */
-  description?: string | null;
-  translationMeta?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "authors".
  */
@@ -666,40 +623,27 @@ export interface Author {
   createdAt: string;
 }
 /**
+ * Two levels: a main topic, then sub-categories (magazine columns etc.).
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "articles".
+ * via the `definition` "categories".
  */
-export interface Article {
+export interface Category {
   id: number;
-  title: string;
+  name: string;
+  kind: 'article' | 'book' | 'news';
   /**
-   * Shown on cards and search results. Generated from the text when left empty.
+   * Leave empty to make this a top-level topic.
    */
-  excerpt?: string | null;
+  parent?: (number | null) | Category;
   /**
-   * Write in Arabic only — other languages are translated automatically.
+   * Lower comes first.
    */
-  body?: string | null;
+  order?: number | null;
   /**
-   * At least 1200 px wide, ideally without lettering. Shown at the top of the page and on the social share card.
+   * Shown on the topic page and in search results. Write in Arabic only.
    */
-  cover?: (number | null) | Media;
-  /**
-   * Image from the legacy site, used until it is mirrored locally.
-   */
-  coverUrl?: string | null;
-  coverAlt?: string | null;
-  status: 'draft' | 'published' | 'archived';
-  featured?: boolean | null;
-  publishedAt?: string | null;
-  /**
-   * "Estimated" is only used for sorting and never shown to readers.
-   */
-  datePrecision?: ('day' | 'month' | 'year' | 'estimated' | 'none') | null;
-  legacyId?: number | null;
-  legacyUrl?: string | null;
-  source?: ('manual' | 'legacy') | null;
-  edited?: boolean | null;
+  description?: string | null;
   translationMeta?:
     | {
         [k: string]: unknown;
@@ -709,9 +653,6 @@ export interface Article {
     | number
     | boolean
     | null;
-  authors?: (number | Author)[] | null;
-  category?: (number | null) | Category;
-  magazine?: (number | null) | Magazine;
   updatedAt: string;
   createdAt: string;
 }
@@ -845,6 +786,119 @@ export interface Book {
    * Filled in by itself when a file is uploaded. Use it only for a file published elsewhere.
    */
   pdf?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "encyclopedia".
+ */
+export interface Encyclopedia {
+  id: number;
+  title: string;
+  /**
+   * Shown on cards and search results. Generated from the text when left empty.
+   */
+  excerpt?: string | null;
+  /**
+   * Write in Arabic only — other languages are translated automatically.
+   */
+  body?: string | null;
+  /**
+   * At least 1200 px wide, ideally without lettering. Shown at the top of the page and on the social share card.
+   */
+  cover?: (number | null) | Media;
+  /**
+   * Image from the legacy site, used until it is mirrored locally.
+   */
+  coverUrl?: string | null;
+  coverAlt?: string | null;
+  status: 'draft' | 'published' | 'archived';
+  featured?: boolean | null;
+  publishedAt?: string | null;
+  /**
+   * "Estimated" is only used for sorting and never shown to readers.
+   */
+  datePrecision?: ('day' | 'month' | 'year' | 'estimated' | 'none') | null;
+  legacyId?: number | null;
+  legacyUrl?: string | null;
+  source?: ('manual' | 'legacy') | null;
+  edited?: boolean | null;
+  translationMeta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  entryKind?: ('person' | 'place' | 'event' | 'term' | 'group' | 'other') | null;
+  authors?: (number | Author)[] | null;
+  category?: (number | null) | Category;
+  /**
+   * One source per line. No entry is published without a source.
+   */
+  sources?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news".
+ */
+export interface News {
+  id: number;
+  title: string;
+  /**
+   * Shown on cards and search results. Generated from the text when left empty.
+   */
+  excerpt?: string | null;
+  /**
+   * Write in Arabic only — other languages are translated automatically.
+   */
+  body?: string | null;
+  /**
+   * At least 1200 px wide, ideally without lettering. Shown at the top of the page and on the social share card.
+   */
+  cover?: (number | null) | Media;
+  /**
+   * Image from the legacy site, used until it is mirrored locally.
+   */
+  coverUrl?: string | null;
+  coverAlt?: string | null;
+  status: 'draft' | 'published' | 'archived';
+  featured?: boolean | null;
+  publishedAt?: string | null;
+  /**
+   * "Estimated" is only used for sorting and never shown to readers.
+   */
+  datePrecision?: ('day' | 'month' | 'year' | 'estimated' | 'none') | null;
+  legacyId?: number | null;
+  legacyUrl?: string | null;
+  source?: ('manual' | 'legacy') | null;
+  edited?: boolean | null;
+  translationMeta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * e.g. Mukalla / Center Media
+   */
+  dateline?: string | null;
+  /**
+   * Groups similar news. Add news categories under Categories with «Applies to: News».
+   */
+  category?: (number | null) | Category;
+  /**
+   * Writers and researchers the item mentions: listed under it with links to their pages.
+   */
+  mentions?: (number | Author)[] | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1045,191 +1099,6 @@ export interface ForumEvent {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "videos".
- */
-export interface Video {
-  id: number;
-  title: string;
-  /**
-   * Shown on cards and search results. Generated from the text when left empty.
-   */
-  excerpt?: string | null;
-  /**
-   * Write in Arabic only — other languages are translated automatically.
-   */
-  body?: string | null;
-  /**
-   * At least 1200 px wide, ideally without lettering. Shown at the top of the page and on the social share card.
-   */
-  cover?: (number | null) | Media;
-  /**
-   * Image from the legacy site, used until it is mirrored locally.
-   */
-  coverUrl?: string | null;
-  coverAlt?: string | null;
-  status: 'draft' | 'published' | 'archived';
-  featured?: boolean | null;
-  publishedAt?: string | null;
-  /**
-   * "Estimated" is only used for sorting and never shown to readers.
-   */
-  datePrecision?: ('day' | 'month' | 'year' | 'estimated' | 'none') | null;
-  legacyId?: number | null;
-  legacyUrl?: string | null;
-  source?: ('manual' | 'legacy') | null;
-  edited?: boolean | null;
-  translationMeta?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * Paste the video’s YouTube link as it is.
-   */
-  youtubeId?: string | null;
-  /**
-   * When the video is not on YouTube (Facebook, say): a «Watch the video» button opens the link.
-   */
-  embedUrl?: string | null;
-  guest?: string | null;
-  duration?: string | null;
-  /**
-   * For a programme with several episodes: one post for the programme, and each further episode here. Nothing loads until it is pressed, so the page stays fast.
-   */
-  clips?:
-    | {
-        title?: string | null;
-        /**
-         * Paste the video’s YouTube link as it is.
-         */
-        youtubeId?: string | null;
-        url?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "encyclopedia".
- */
-export interface Encyclopedia {
-  id: number;
-  title: string;
-  /**
-   * Shown on cards and search results. Generated from the text when left empty.
-   */
-  excerpt?: string | null;
-  /**
-   * Write in Arabic only — other languages are translated automatically.
-   */
-  body?: string | null;
-  /**
-   * At least 1200 px wide, ideally without lettering. Shown at the top of the page and on the social share card.
-   */
-  cover?: (number | null) | Media;
-  /**
-   * Image from the legacy site, used until it is mirrored locally.
-   */
-  coverUrl?: string | null;
-  coverAlt?: string | null;
-  status: 'draft' | 'published' | 'archived';
-  featured?: boolean | null;
-  publishedAt?: string | null;
-  /**
-   * "Estimated" is only used for sorting and never shown to readers.
-   */
-  datePrecision?: ('day' | 'month' | 'year' | 'estimated' | 'none') | null;
-  legacyId?: number | null;
-  legacyUrl?: string | null;
-  source?: ('manual' | 'legacy') | null;
-  edited?: boolean | null;
-  translationMeta?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  entryKind?: ('person' | 'place' | 'event' | 'term' | 'group' | 'other') | null;
-  authors?: (number | Author)[] | null;
-  category?: (number | null) | Category;
-  /**
-   * One source per line. No entry is published without a source.
-   */
-  sources?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "audio".
- */
-export interface Audio {
-  id: number;
-  title: string;
-  /**
-   * Upload an audio file: MP3, MPEG, M4A, WAV, OGG, AAC or FLAC, up to 100 MB.
-   */
-  audioFile?: (number | null) | Media;
-  /**
-   * Direct MP3 link, podcast platform, or SoundCloud stream URL.
-   */
-  audioUrl?: string | null;
-  /**
-   * For a multi-part recording: upload a file or paste a link (YouTube, SoundCloud, social media) per part.
-   */
-  clips?:
-    | {
-        title?: string | null;
-        file?: (number | null) | Media;
-        url?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Two or three lines shown in the list.
-   */
-  excerpt?: string | null;
-  /**
-   * Saqaya episodes appear on the podcast page.
-   */
-  series?: ('library' | 'saqaya') | null;
-  episode?: number | null;
-  presenter?: string | null;
-  program?: string | null;
-  /**
-   * Approximate recording duration (e.g. 45:00 or 45 mins).
-   */
-  duration?: string | null;
-  cover?: (number | null) | Media;
-  /**
-   * Full transcript of the audio recording or detailed episode notes.
-   */
-  body?: string | null;
-  publishedAt?: string | null;
-  status?: ('draft' | 'published') | null;
-  translationMeta?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "announcements".
  */
 export interface Announcement {
@@ -1397,24 +1266,39 @@ export interface Promotion {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "partners".
+ * via the `definition` "videos".
  */
-export interface Partner {
+export interface Video {
   id: number;
-  name: string;
-  category?: ('academic' | 'research' | 'cultural' | 'governmental') | null;
+  title: string;
   /**
-   * Optional; shown only with the written consent below. Without it the name and collaboration areas are shown.
+   * Shown on cards and search results. Generated from the text when left empty.
    */
-  logo?: (number | null) | Media;
-  website?: string | null;
-  summary?: string | null;
+  excerpt?: string | null;
   /**
-   * Logos are not shown publicly without explicit written consent from the partner institution.
+   * Write in Arabic only — other languages are translated automatically.
    */
-  hasWrittenConsent?: boolean | null;
-  order?: number | null;
-  status?: ('draft' | 'published') | null;
+  body?: string | null;
+  /**
+   * At least 1200 px wide, ideally without lettering. Shown at the top of the page and on the social share card.
+   */
+  cover?: (number | null) | Media;
+  /**
+   * Image from the legacy site, used until it is mirrored locally.
+   */
+  coverUrl?: string | null;
+  coverAlt?: string | null;
+  status: 'draft' | 'published' | 'archived';
+  featured?: boolean | null;
+  publishedAt?: string | null;
+  /**
+   * "Estimated" is only used for sorting and never shown to readers.
+   */
+  datePrecision?: ('day' | 'month' | 'year' | 'estimated' | 'none') | null;
+  legacyId?: number | null;
+  legacyUrl?: string | null;
+  source?: ('manual' | 'legacy') | null;
+  edited?: boolean | null;
   translationMeta?:
     | {
         [k: string]: unknown;
@@ -1424,29 +1308,80 @@ export interface Partner {
     | number
     | boolean
     | null;
+  /**
+   * Paste the video’s YouTube link as it is.
+   */
+  youtubeId?: string | null;
+  /**
+   * When the video is not on YouTube (Facebook, say): a «Watch the video» button opens the link.
+   */
+  embedUrl?: string | null;
+  guest?: string | null;
+  duration?: string | null;
+  /**
+   * For a programme with several episodes: one post for the programme, and each further episode here. Nothing loads until it is pressed, so the page stays fast.
+   */
+  clips?:
+    | {
+        title?: string | null;
+        /**
+         * Paste the video’s YouTube link as it is.
+         */
+        youtubeId?: string | null;
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "testimonials".
+ * via the `definition` "audio".
  */
-export interface Testimonial {
+export interface Audio {
   id: number;
-  personName: string;
-  personTitle?: string | null;
-  institution?: string | null;
-  quote: string;
-  avatar?: (number | null) | Media;
+  title: string;
   /**
-   * e.g. Guestbook, conference speech, press statement.
+   * Upload an audio file: MP3, MPEG, M4A, WAV, OGG, AAC or FLAC, up to 100 MB.
    */
-  source?: string | null;
+  audioFile?: (number | null) | Media;
   /**
-   * Confirm the author gave permission to publish publicly on the site.
+   * Direct MP3 link, podcast platform, or SoundCloud stream URL.
    */
-  hasWrittenConsent?: boolean | null;
-  date?: string | null;
+  audioUrl?: string | null;
+  /**
+   * For a multi-part recording: upload a file or paste a link (YouTube, SoundCloud, social media) per part.
+   */
+  clips?:
+    | {
+        title?: string | null;
+        file?: (number | null) | Media;
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Two or three lines shown in the list.
+   */
+  excerpt?: string | null;
+  /**
+   * Saqaya episodes appear on the podcast page.
+   */
+  series?: ('library' | 'saqaya') | null;
+  episode?: number | null;
+  presenter?: string | null;
+  program?: string | null;
+  /**
+   * Approximate recording duration (e.g. 45:00 or 45 mins).
+   */
+  duration?: string | null;
+  cover?: (number | null) | Media;
+  /**
+   * Full transcript of the audio recording or detailed episode notes.
+   */
+  body?: string | null;
+  publishedAt?: string | null;
   status?: ('draft' | 'published') | null;
   translationMeta?:
     | {
@@ -1709,135 +1644,67 @@ export interface Timeline {
   createdAt: string;
 }
 /**
- * Terms, names and places that are always translated the same way (e.g. سمهرم → Sumhuram).
- *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "glossary".
+ * via the `definition` "partners".
  */
-export interface Glossary {
+export interface Partner {
   id: number;
-  termAr: string;
+  name: string;
+  category?: ('academic' | 'research' | 'cultural' | 'governmental') | null;
   /**
-   * English also acts as the canonical Latin spelling for other languages.
+   * Optional; shown only with the written consent below. Without it the name and collaboration areas are shown.
    */
-  lang:
-    | '*'
-    | 'en'
-    | 'fr'
-    | 'id'
-    | 'ms'
-    | 'ur'
-    | 'tr'
-    | 'fa'
-    | 'ru'
-    | 'de'
-    | 'es'
-    | 'it'
-    | 'pt'
-    | 'nl'
-    | 'so'
-    | 'sw'
-    | 'am'
-    | 'ha'
-    | 'hi'
-    | 'bn'
-    | 'ta'
-    | 'ml'
-    | 'gu'
-    | 'te'
-    | 'kn'
-    | 'mr'
-    | 'pa'
-    | 'ne'
-    | 'si'
-    | 'jv'
-    | 'su'
-    | 'tl'
-    | 'th'
-    | 'vi'
-    | 'km'
-    | 'my'
-    | 'zh'
-    | 'zh-tw'
-    | 'ja'
-    | 'ko'
-    | 'mn'
-    | 'kk'
-    | 'uz'
-    | 'az'
-    | 'ky'
-    | 'tg'
-    | 'tk'
-    | 'ug'
-    | 'ps'
-    | 'sd'
-    | 'ku'
-    | 'ckb'
-    | 'he'
-    | 'hy'
-    | 'ka'
-    | 'el'
-    | 'bg'
-    | 'sr'
-    | 'hr'
-    | 'bs'
-    | 'sq'
-    | 'mk'
-    | 'sl'
-    | 'sk'
-    | 'cs'
-    | 'pl'
-    | 'uk'
-    | 'be'
-    | 'ro'
-    | 'hu'
-    | 'fi'
-    | 'sv'
-    | 'no'
-    | 'da'
-    | 'is'
-    | 'et'
-    | 'lv'
-    | 'lt'
-    | 'ga'
-    | 'cy'
-    | 'ca'
-    | 'gl'
-    | 'eu'
-    | 'mt'
-    | 'af'
-    | 'zu'
-    | 'xh'
-    | 'yo'
-    | 'ig'
-    | 'rw'
-    | 'mg'
-    | 'ln'
-    | 'ti'
-    | 'om'
-    | 'lo'
-    | 'dv'
-    | 'eo'
-    | 'la';
-  translation: string;
-  kind?: ('term' | 'person' | 'place' | 'org' | 'keep') | null;
+  logo?: (number | null) | Media;
+  website?: string | null;
+  summary?: string | null;
+  /**
+   * Logos are not shown publicly without explicit written consent from the partner institution.
+   */
+  hasWrittenConsent?: boolean | null;
+  order?: number | null;
+  status?: ('draft' | 'published') | null;
+  translationMeta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "reviews".
+ * via the `definition` "testimonials".
  */
-export interface Review {
+export interface Testimonial {
   id: number;
-  targetType: 'book' | 'article' | 'magazine';
-  targetId: number;
-  rating: number;
-  name?: string | null;
-  body: string;
-  lang?: string | null;
-  status: 'pending' | 'approved' | 'rejected';
-  fingerprint?: string | null;
+  personName: string;
+  personTitle?: string | null;
+  institution?: string | null;
+  quote: string;
+  avatar?: (number | null) | Media;
+  /**
+   * e.g. Guestbook, conference speech, press statement.
+   */
+  source?: string | null;
+  /**
+   * Confirm the author gave permission to publish publicly on the site.
+   */
+  hasWrittenConsent?: boolean | null;
+  date?: string | null;
+  status?: ('draft' | 'published') | null;
+  translationMeta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1857,19 +1724,6 @@ export interface Message {
   lang?: string | null;
   status?: ('new' | 'read' | 'archived') | null;
   ipHash?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "subscribers".
- */
-export interface Subscriber {
-  id: number;
-  email: string;
-  lang?: string | null;
-  token?: string | null;
-  unsubscribedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2037,6 +1891,152 @@ export interface Volunteer {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews".
+ */
+export interface Review {
+  id: number;
+  targetType: 'book' | 'article' | 'magazine';
+  targetId: number;
+  rating: number;
+  name?: string | null;
+  body: string;
+  lang?: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  fingerprint?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers".
+ */
+export interface Subscriber {
+  id: number;
+  email: string;
+  lang?: string | null;
+  token?: string | null;
+  unsubscribedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Terms, names and places that are always translated the same way (e.g. سمهرم → Sumhuram).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "glossary".
+ */
+export interface Glossary {
+  id: number;
+  termAr: string;
+  /**
+   * English also acts as the canonical Latin spelling for other languages.
+   */
+  lang:
+    | '*'
+    | 'en'
+    | 'fr'
+    | 'id'
+    | 'ms'
+    | 'ur'
+    | 'tr'
+    | 'fa'
+    | 'ru'
+    | 'de'
+    | 'es'
+    | 'it'
+    | 'pt'
+    | 'nl'
+    | 'so'
+    | 'sw'
+    | 'am'
+    | 'ha'
+    | 'hi'
+    | 'bn'
+    | 'ta'
+    | 'ml'
+    | 'gu'
+    | 'te'
+    | 'kn'
+    | 'mr'
+    | 'pa'
+    | 'ne'
+    | 'si'
+    | 'jv'
+    | 'su'
+    | 'tl'
+    | 'th'
+    | 'vi'
+    | 'km'
+    | 'my'
+    | 'zh'
+    | 'zh-tw'
+    | 'ja'
+    | 'ko'
+    | 'mn'
+    | 'kk'
+    | 'uz'
+    | 'az'
+    | 'ky'
+    | 'tg'
+    | 'tk'
+    | 'ug'
+    | 'ps'
+    | 'sd'
+    | 'ku'
+    | 'ckb'
+    | 'he'
+    | 'hy'
+    | 'ka'
+    | 'el'
+    | 'bg'
+    | 'sr'
+    | 'hr'
+    | 'bs'
+    | 'sq'
+    | 'mk'
+    | 'sl'
+    | 'sk'
+    | 'cs'
+    | 'pl'
+    | 'uk'
+    | 'be'
+    | 'ro'
+    | 'hu'
+    | 'fi'
+    | 'sv'
+    | 'no'
+    | 'da'
+    | 'is'
+    | 'et'
+    | 'lv'
+    | 'lt'
+    | 'ga'
+    | 'cy'
+    | 'ca'
+    | 'gl'
+    | 'eu'
+    | 'mt'
+    | 'af'
+    | 'zu'
+    | 'xh'
+    | 'yo'
+    | 'ig'
+    | 'rw'
+    | 'mg'
+    | 'ln'
+    | 'ti'
+    | 'om'
+    | 'lo'
+    | 'dv'
+    | 'eo'
+    | 'la';
+  translation: string;
+  kind?: ('term' | 'person' | 'place' | 'org' | 'keep') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "translation-usage".
  */
 export interface TranslationUsage {
@@ -2198,10 +2198,6 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: 'news';
-        value: number | News;
-      } | null)
-    | ({
         relationTo: 'articles';
         value: number | Article;
       } | null)
@@ -2214,24 +2210,20 @@ export interface PayloadLockedDocument {
         value: number | Magazine;
       } | null)
     | ({
+        relationTo: 'encyclopedia';
+        value: number | Encyclopedia;
+      } | null)
+    | ({
+        relationTo: 'news';
+        value: number | News;
+      } | null)
+    | ({
         relationTo: 'events';
         value: number | Event;
       } | null)
     | ({
         relationTo: 'forum-events';
         value: number | ForumEvent;
-      } | null)
-    | ({
-        relationTo: 'videos';
-        value: number | Video;
-      } | null)
-    | ({
-        relationTo: 'encyclopedia';
-        value: number | Encyclopedia;
-      } | null)
-    | ({
-        relationTo: 'audio';
-        value: number | Audio;
       } | null)
     | ({
         relationTo: 'announcements';
@@ -2242,12 +2234,20 @@ export interface PayloadLockedDocument {
         value: number | Promotion;
       } | null)
     | ({
-        relationTo: 'partners';
-        value: number | Partner;
+        relationTo: 'videos';
+        value: number | Video;
       } | null)
     | ({
-        relationTo: 'testimonials';
-        value: number | Testimonial;
+        relationTo: 'audio';
+        value: number | Audio;
+      } | null)
+    | ({
+        relationTo: 'pages';
+        value: number | Page;
+      } | null)
+    | ({
+        relationTo: 'media';
+        value: number | Media;
       } | null)
     | ({
         relationTo: 'authors';
@@ -2258,52 +2258,52 @@ export interface PayloadLockedDocument {
         value: number | Category;
       } | null)
     | ({
-        relationTo: 'pages';
-        value: number | Page;
-      } | null)
-    | ({
         relationTo: 'timeline';
         value: number | Timeline;
       } | null)
     | ({
-        relationTo: 'media';
-        value: number | Media;
+        relationTo: 'partners';
+        value: number | Partner;
       } | null)
     | ({
-        relationTo: 'glossary';
-        value: number | Glossary;
-      } | null)
-    | ({
-        relationTo: 'reviews';
-        value: number | Review;
+        relationTo: 'testimonials';
+        value: number | Testimonial;
       } | null)
     | ({
         relationTo: 'messages';
         value: number | Message;
       } | null)
     | ({
-        relationTo: 'subscribers';
-        value: number | Subscriber;
-      } | null)
-    | ({
         relationTo: 'orders';
         value: number | Order;
-      } | null)
-    | ({
-        relationTo: 'pledges';
-        value: number | Pledge;
       } | null)
     | ({
         relationTo: 'receipts';
         value: number | Receipt;
       } | null)
     | ({
+        relationTo: 'pledges';
+        value: number | Pledge;
+      } | null)
+    | ({
         relationTo: 'volunteers';
         value: number | Volunteer;
       } | null)
     | ({
+        relationTo: 'reviews';
+        value: number | Review;
+      } | null)
+    | ({
         relationTo: 'members';
         value: number | Member;
+      } | null)
+    | ({
+        relationTo: 'subscribers';
+        value: number | Subscriber;
+      } | null)
+    | ({
+        relationTo: 'glossary';
+        value: number | Glossary;
       } | null)
     | ({
         relationTo: 'translation-usage';
@@ -2354,32 +2354,6 @@ export interface PayloadMigration {
   batch?: number | null;
   updatedAt: string;
   createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "news_select".
- */
-export interface NewsSelect<T extends boolean = true> {
-  title?: T;
-  excerpt?: T;
-  body?: T;
-  cover?: T;
-  coverUrl?: T;
-  coverAlt?: T;
-  status?: T;
-  featured?: T;
-  publishedAt?: T;
-  datePrecision?: T;
-  legacyId?: T;
-  legacyUrl?: T;
-  source?: T;
-  edited?: T;
-  translationMeta?: T;
-  dateline?: T;
-  category?: T;
-  mentions?: T;
-  updatedAt?: T;
-  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2468,6 +2442,59 @@ export interface MagazinesSelect<T extends boolean = true> {
   season?: T;
   pdfFile?: T;
   pdf?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "encyclopedia_select".
+ */
+export interface EncyclopediaSelect<T extends boolean = true> {
+  title?: T;
+  excerpt?: T;
+  body?: T;
+  cover?: T;
+  coverUrl?: T;
+  coverAlt?: T;
+  status?: T;
+  featured?: T;
+  publishedAt?: T;
+  datePrecision?: T;
+  legacyId?: T;
+  legacyUrl?: T;
+  source?: T;
+  edited?: T;
+  translationMeta?: T;
+  entryKind?: T;
+  authors?: T;
+  category?: T;
+  sources?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news_select".
+ */
+export interface NewsSelect<T extends boolean = true> {
+  title?: T;
+  excerpt?: T;
+  body?: T;
+  cover?: T;
+  coverUrl?: T;
+  coverAlt?: T;
+  status?: T;
+  featured?: T;
+  publishedAt?: T;
+  datePrecision?: T;
+  legacyId?: T;
+  legacyUrl?: T;
+  source?: T;
+  edited?: T;
+  translationMeta?: T;
+  dateline?: T;
+  category?: T;
+  mentions?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2602,98 +2629,6 @@ export interface ForumEventsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "videos_select".
- */
-export interface VideosSelect<T extends boolean = true> {
-  title?: T;
-  excerpt?: T;
-  body?: T;
-  cover?: T;
-  coverUrl?: T;
-  coverAlt?: T;
-  status?: T;
-  featured?: T;
-  publishedAt?: T;
-  datePrecision?: T;
-  legacyId?: T;
-  legacyUrl?: T;
-  source?: T;
-  edited?: T;
-  translationMeta?: T;
-  youtubeId?: T;
-  embedUrl?: T;
-  guest?: T;
-  duration?: T;
-  clips?:
-    | T
-    | {
-        title?: T;
-        youtubeId?: T;
-        url?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "encyclopedia_select".
- */
-export interface EncyclopediaSelect<T extends boolean = true> {
-  title?: T;
-  excerpt?: T;
-  body?: T;
-  cover?: T;
-  coverUrl?: T;
-  coverAlt?: T;
-  status?: T;
-  featured?: T;
-  publishedAt?: T;
-  datePrecision?: T;
-  legacyId?: T;
-  legacyUrl?: T;
-  source?: T;
-  edited?: T;
-  translationMeta?: T;
-  entryKind?: T;
-  authors?: T;
-  category?: T;
-  sources?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "audio_select".
- */
-export interface AudioSelect<T extends boolean = true> {
-  title?: T;
-  audioFile?: T;
-  audioUrl?: T;
-  clips?:
-    | T
-    | {
-        title?: T;
-        file?: T;
-        url?: T;
-        id?: T;
-      };
-  excerpt?: T;
-  series?: T;
-  episode?: T;
-  presenter?: T;
-  program?: T;
-  duration?: T;
-  cover?: T;
-  body?: T;
-  publishedAt?: T;
-  status?: T;
-  translationMeta?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "announcements_select".
  */
 export interface AnnouncementsSelect<T extends boolean = true> {
@@ -2754,62 +2689,65 @@ export interface PromotionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "partners_select".
+ * via the `definition` "videos_select".
  */
-export interface PartnersSelect<T extends boolean = true> {
-  name?: T;
-  category?: T;
-  logo?: T;
-  website?: T;
-  summary?: T;
-  hasWrittenConsent?: T;
-  order?: T;
+export interface VideosSelect<T extends boolean = true> {
+  title?: T;
+  excerpt?: T;
+  body?: T;
+  cover?: T;
+  coverUrl?: T;
+  coverAlt?: T;
   status?: T;
-  translationMeta?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "testimonials_select".
- */
-export interface TestimonialsSelect<T extends boolean = true> {
-  personName?: T;
-  personTitle?: T;
-  institution?: T;
-  quote?: T;
-  avatar?: T;
+  featured?: T;
+  publishedAt?: T;
+  datePrecision?: T;
+  legacyId?: T;
+  legacyUrl?: T;
   source?: T;
-  hasWrittenConsent?: T;
-  date?: T;
+  edited?: T;
+  translationMeta?: T;
+  youtubeId?: T;
+  embedUrl?: T;
+  guest?: T;
+  duration?: T;
+  clips?:
+    | T
+    | {
+        title?: T;
+        youtubeId?: T;
+        url?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audio_select".
+ */
+export interface AudioSelect<T extends boolean = true> {
+  title?: T;
+  audioFile?: T;
+  audioUrl?: T;
+  clips?:
+    | T
+    | {
+        title?: T;
+        file?: T;
+        url?: T;
+        id?: T;
+      };
+  excerpt?: T;
+  series?: T;
+  episode?: T;
+  presenter?: T;
+  program?: T;
+  duration?: T;
+  cover?: T;
+  body?: T;
+  publishedAt?: T;
   status?: T;
-  translationMeta?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "authors_select".
- */
-export interface AuthorsSelect<T extends boolean = true> {
-  honorific?: T;
-  name?: T;
-  nameKey?: T;
-  bio?: T;
-  translationMeta?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories_select".
- */
-export interface CategoriesSelect<T extends boolean = true> {
-  name?: T;
-  kind?: T;
-  parent?: T;
-  order?: T;
-  description?: T;
   translationMeta?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -2983,26 +2921,6 @@ export interface PagesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "timeline_select".
- */
-export interface TimelineSelect<T extends boolean = true> {
-  title?: T;
-  body?: T;
-  era?: T;
-  yearFrom?: T;
-  yearTo?: T;
-  source?: T;
-  sourceUrl?: T;
-  relatedArticle?: T;
-  reviewStatus?: T;
-  reviewedAt?: T;
-  status?: T;
-  translationMeta?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
@@ -3056,29 +2974,83 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "glossary_select".
+ * via the `definition` "authors_select".
  */
-export interface GlossarySelect<T extends boolean = true> {
-  termAr?: T;
-  lang?: T;
-  translation?: T;
-  kind?: T;
+export interface AuthorsSelect<T extends boolean = true> {
+  honorific?: T;
+  name?: T;
+  nameKey?: T;
+  bio?: T;
+  translationMeta?: T;
   updatedAt?: T;
   createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "reviews_select".
+ * via the `definition` "categories_select".
  */
-export interface ReviewsSelect<T extends boolean = true> {
-  targetType?: T;
-  targetId?: T;
-  rating?: T;
+export interface CategoriesSelect<T extends boolean = true> {
   name?: T;
+  kind?: T;
+  parent?: T;
+  order?: T;
+  description?: T;
+  translationMeta?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "timeline_select".
+ */
+export interface TimelineSelect<T extends boolean = true> {
+  title?: T;
   body?: T;
-  lang?: T;
+  era?: T;
+  yearFrom?: T;
+  yearTo?: T;
+  source?: T;
+  sourceUrl?: T;
+  relatedArticle?: T;
+  reviewStatus?: T;
+  reviewedAt?: T;
   status?: T;
-  fingerprint?: T;
+  translationMeta?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "partners_select".
+ */
+export interface PartnersSelect<T extends boolean = true> {
+  name?: T;
+  category?: T;
+  logo?: T;
+  website?: T;
+  summary?: T;
+  hasWrittenConsent?: T;
+  order?: T;
+  status?: T;
+  translationMeta?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonials_select".
+ */
+export interface TestimonialsSelect<T extends boolean = true> {
+  personName?: T;
+  personTitle?: T;
+  institution?: T;
+  quote?: T;
+  avatar?: T;
+  source?: T;
+  hasWrittenConsent?: T;
+  date?: T;
+  status?: T;
+  translationMeta?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3102,18 +3074,6 @@ export interface MessagesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "subscribers_select".
- */
-export interface SubscribersSelect<T extends boolean = true> {
-  email?: T;
-  lang?: T;
-  token?: T;
-  unsubscribedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders_select".
  */
 export interface OrdersSelect<T extends boolean = true> {
@@ -3131,29 +3091,6 @@ export interface OrdersSelect<T extends boolean = true> {
         quantity?: T;
         id?: T;
       };
-  status?: T;
-  member?: T;
-  staffNotes?: T;
-  receipts?: T;
-  lang?: T;
-  ipHash?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pledges_select".
- */
-export interface PledgesSelect<T extends boolean = true> {
-  reference?: T;
-  name?: T;
-  email?: T;
-  phone?: T;
-  amount?: T;
-  currency?: T;
-  purpose?: T;
-  anonymous?: T;
-  note?: T;
   status?: T;
   member?: T;
   staffNotes?: T;
@@ -3193,6 +3130,29 @@ export interface ReceiptsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pledges_select".
+ */
+export interface PledgesSelect<T extends boolean = true> {
+  reference?: T;
+  name?: T;
+  email?: T;
+  phone?: T;
+  amount?: T;
+  currency?: T;
+  purpose?: T;
+  anonymous?: T;
+  note?: T;
+  status?: T;
+  member?: T;
+  staffNotes?: T;
+  receipts?: T;
+  lang?: T;
+  ipHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "volunteers_select".
  */
 export interface VolunteersSelect<T extends boolean = true> {
@@ -3214,6 +3174,22 @@ export interface VolunteersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews_select".
+ */
+export interface ReviewsSelect<T extends boolean = true> {
+  targetType?: T;
+  targetId?: T;
+  rating?: T;
+  name?: T;
+  body?: T;
+  lang?: T;
+  status?: T;
+  fingerprint?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "members_select".
  */
 export interface MembersSelect<T extends boolean = true> {
@@ -3226,6 +3202,30 @@ export interface MembersSelect<T extends boolean = true> {
   passwordHash?: T;
   sessionVersion?: T;
   savedItems?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers_select".
+ */
+export interface SubscribersSelect<T extends boolean = true> {
+  email?: T;
+  lang?: T;
+  token?: T;
+  unsubscribedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "glossary_select".
+ */
+export interface GlossarySelect<T extends boolean = true> {
+  termAr?: T;
+  lang?: T;
+  translation?: T;
+  kind?: T;
   updatedAt?: T;
   createdAt?: T;
 }
