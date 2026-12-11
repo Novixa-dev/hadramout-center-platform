@@ -794,7 +794,18 @@ html[dir='ltr'] .hc-row__go { transform: scaleX(-1); }
   .nav__header { inline-size: 100%; }
   .nav .nav__scroll { padding-block-end: calc(24px + env(safe-area-inset-bottom)); }
   .nav .nav__link { min-block-size: 44px; }
-  .nav .nav__mobile-close { min-inline-size: 44px; min-block-size: 44px; justify-content: center; }
+  .nav .nav__mobile-close {
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--d-text-2);
+    &:hover, &:focus-visible { background: var(--d-brand-soft); color: var(--d-brand); }
+  }
   html:has(.nav--nav-open) { overflow: hidden; }
   html:has(.nav--nav-open) .hc-dock { display: none; } /* the drawer is full height; ✕, the backdrop or Escape close it */
   .hc-scrim {

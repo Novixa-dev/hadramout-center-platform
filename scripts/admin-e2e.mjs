@@ -406,6 +406,18 @@ const drawerState = (page) => page.evaluate(() => {
     docWidth: document.documentElement.scrollWidth,
   };
 });
+// waits for the drawer to open or close and its 0.26 s slide to settle (CI machines are slower than a laptop)
+const drawerSettled = async (page, open) => {
+  await page.waitForFunction((want) => {
+    const nav = document.querySelector('.nav');
+    if (!nav || nav.classList.contains('nav--nav-open') !== want) return false;
+    const r = nav.getBoundingClientRect();
+    const onScreen = r.left >= -1 && r.right <= window.innerWidth + 1;
+    return want ? onScreen && getComputedStyle(nav).transform === 'none' : !onScreen || getComputedStyle(nav).visibility === 'hidden';
+  }, { timeout: 15000 }, open).catch(() => undefined);
+  if (open) await page.waitForFunction(() => Boolean(document.activeElement?.closest('.nav')), { timeout: 3000 }).catch(() => undefined);
+  await sleep(100);
+};
 for (const lang of ['ar', 'en']) {
   await journey(`phone menu drawer (${lang})`, async (page) => {
     const problems = watchErrors(page);
@@ -415,7 +427,7 @@ for (const lang of ['ar', 'en']) {
     check(!s.open && !s.visible && s.pageWidth === 390, 'closed: the menu is hidden and the page has the full width', JSON.stringify(s));
     // from the bottom bar
     await page.click('.hc-dock button[aria-expanded]');
-    await sleep(450);
+    await drawerSettled(page, true);
     s = await drawerState(page);
     check(s.open && s.visible, 'the bar\'s «sections» button opens the menu', JSON.stringify(s));
     check(s.left >= 0 && s.right <= 390 && s.width >= 280 && s.width < 390 && s.height >= 840, 'the drawer is on screen, full height, narrower than the phone', JSON.stringify(s));
@@ -437,27 +449,27 @@ for (const lang of ['ar', 'en']) {
     check(hits.link, 'the drawer is above its backdrop (its links take the tap)', JSON.stringify(hits));
     check(hits.page && hits.bar === 'none', 'the backdrop takes taps beside it and the bottom bar steps aside', JSON.stringify(hits));
     await page.keyboard.press('Escape');
-    await sleep(400);
+    await drawerSettled(page, false);
     s = await drawerState(page);
     check(!s.open && !s.scrim && !s.inert && !s.scrollLocked, 'Escape closes it and frees the page', JSON.stringify(s));
     // from the header ☰, closed by the backdrop
     await page.click('.app-header__mobile-nav-toggler');
-    await sleep(450);
+    await drawerSettled(page, true);
     check((await drawerState(page)).open, 'the header ☰ opens it too');
     await page.mouse.click(lang === 'ar' ? 20 : 370, 400);
-    await sleep(400);
+    await drawerSettled(page, false);
     check(!(await drawerState(page)).open, 'tapping the backdrop closes it');
     // the ✕ inside the drawer
     await page.click('.hc-dock button[aria-expanded]');
-    await sleep(450);
+    await drawerSettled(page, true);
     await page.click('.nav__mobile-close');
-    await sleep(400);
+    await drawerSettled(page, false);
     check(!(await drawerState(page)).open, 'the ✕ in the drawer closes it');
     // following a link navigates and closes it
     await page.click('.hc-dock button[aria-expanded]');
-    await sleep(450);
+    await drawerSettled(page, true);
     await Promise.all([page.waitForFunction(() => location.pathname.endsWith('/collections/articles'), { timeout: 30000 }), page.click('.nav a.nav__link[href$="/collections/articles"]')]);
-    await sleep(600);
+    await drawerSettled(page, false);
     s = await drawerState(page);
     check(!s.open && s.pageWidth === 390, 'a link opens its section and the drawer closes', JSON.stringify(s));
     check(problems.length === 0, 'no console errors or failed requests', problems.slice(0, 3).join(' | '));
@@ -491,11 +503,12 @@ await journey('phone: list cards, backups page, header controls', async (page) =
   await go(page, '/admin/collections/articles');
   await page.waitForSelector('.table tbody tr .cell-_select input');
   await page.click('.table tbody tr .cell-_select input');
-  await sleep(300);
+  await page.waitForFunction(() => document.querySelector('.table tbody tr .cell-_select input')?.checked, { timeout: 5000 }).catch(() => undefined);
   check(page.url().includes('/collections/articles') && !/\/articles\/\d+/.test(page.url()) && (await page.$eval('.table tbody tr .cell-_select input', (i) => i.checked)), 'the checkbox selects the row without opening it', page.url());
 
   await go(page, '/admin/backups');
   await page.waitForSelector('.hc-backups');
+  await page.waitForSelector('.hc-dock', { timeout: 15000 }).catch(() => undefined); // mounted after hydration
   const bk = await page.evaluate(() => ({
     dock: Boolean(document.querySelector('.hc-dock')),
     bell: Boolean(document.querySelector('.hc-bell__btn')),
@@ -506,7 +519,8 @@ await journey('phone: list cards, backups page, header controls', async (page) =
 
   for (const p of ['/admin', '/admin/collections/articles', '/admin/backups']) {
     await go(page, p);
-    await sleep(500);
+    await page.waitForSelector('.hc-dock', { timeout: 15000 }).catch(() => undefined);
+    await sleep(300);
     const clash = await page.evaluate(() => {
       const boxes = ['.app-header__mobile-nav-toggler', '.hc-actions__lang', '.hc-bell__btn', '.app-header__localizer .localizer-button', '.app-header__account']
         .map((s) => [s, document.querySelector(s)?.getBoundingClientRect()]).filter(([, b]) => b && b.width > 0);
@@ -528,10 +542,12 @@ await journey('tablet and desktop: the sidebar sits beside the page', async (pag
   for (const width of [820, 1366]) {
     await page.setViewport({ width, height: 900 });
     await go(page, '/admin');
-    await sleep(600);
+    await page.waitForSelector('.nav.nav--nav-hydrated', { timeout: 15000 }).catch(() => undefined);
+    await sleep(500); // the saved open/closed preference arrives asynchronously
     if (!(await page.$('.nav.nav--nav-open'))) {
       await page.click('.template-default__nav-toggler, .app-header__mobile-nav-toggler').catch(() => undefined);
-      await sleep(500);
+      await page.waitForSelector('.nav.nav--nav-open', { timeout: 10000 }).catch(() => undefined);
+      await sleep(400); // the grid column animates open
     }
     const s = await page.evaluate(() => {
       const nav = document.querySelector('.nav'); const r = nav.getBoundingClientRect();

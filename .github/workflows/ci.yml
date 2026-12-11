@@ -64,7 +64,13 @@ jobs:
           # the throwaway admin seeded in the step above (CI-only values), for the admin journeys
           ADMIN_EMAIL: ci@example.org
           ADMIN_PASSWORD: ci-only-password-123456
-        run: bash scripts/smoke-prod.sh
+        # each failing line also becomes an annotation: readable in the run summary and through the public API, no log access needed
+        run: |
+          set +e
+          bash scripts/smoke-prod.sh 2>&1 | tee smoke-output.log
+          status=${PIPESTATUS[0]}
+          grep -E '^ *(FAIL|✗)' smoke-output.log | head -10 | sed -E 's/^ +//; s/^/::error title=smoke::/'
+          exit "$status"
       - name: Keep the test server logs when the smoke tier fails
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
