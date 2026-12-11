@@ -74,7 +74,8 @@ const api = async (cookie, method, path, body) => {
   return { status: r.status, json: await r.json().catch(() => ({})) };
 };
 
-const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-first-run', '--disable-extensions', ...(process.env.CI || process.env.LH_NO_SANDBOX ? ['--no-sandbox', '--disable-dev-shm-usage'] : [])] });
+// real scrollbars, as CI's Chrome draws them (Puppeteer hides them by default, which hid a tablet overflow locally)
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true, ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--no-first-run', '--disable-extensions', ...(process.env.CI || process.env.LH_NO_SANDBOX ? ['--no-sandbox', '--disable-dev-shm-usage'] : [])] });
 
 async function journey(name, fn, viewport = { width: 1366, height: 900 }) {
   current = name;
@@ -561,6 +562,22 @@ await journey('tablet and desktop: the sidebar sits beside the page', async (pag
     check(s.open && s.pos !== 'fixed' && s.nav > 150 && s.page >= s.room - s.nav - 2 && s.doc <= s.room, `${width} px: the open sidebar is a column beside the page, which keeps the rest of the width`, JSON.stringify(s));
     check(s.dock === 'none', `${width} px: no phone bar`, s.dock);
   }
+  // with the sidebar open a tablet leaves the page ~530 px: nothing may push past it
+  await page.setViewport({ width: 820, height: 900 });
+  const over = [];
+  for (const p of ['/admin/collections/articles', '/admin/collections/articles/1', '/admin/collections/users', '/admin/backups', '/admin/account']) {
+    await go(page, p);
+    await page.waitForSelector('.nav.nav--nav-hydrated', { timeout: 15000 }).catch(() => undefined);
+    await sleep(500);
+    if (!(await page.$('.nav.nav--nav-open'))) {
+      await page.click('.template-default__nav-toggler, .app-header__mobile-nav-toggler').catch(() => undefined);
+      await page.waitForSelector('.nav.nav--nav-open', { timeout: 10000 }).catch(() => undefined);
+      await sleep(400);
+    }
+    const r = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, room: document.documentElement.clientWidth }));
+    if (r.doc > r.room) over.push(`${p}: ${r.doc - r.room}px`);
+  }
+  check(over.length === 0, '820 px with the sidebar open: lists, edit, users, backups and account do not scroll sideways', over.join(', '));
 });
 
 // 7 ── sign-out ────────────────────────────────────────────────────────────────────────────────────────

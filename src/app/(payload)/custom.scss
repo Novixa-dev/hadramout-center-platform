@@ -827,6 +827,19 @@ html[dir='ltr'] .hc-row__go { transform: scaleX(-1); }
   .hc-scrim { animation: none; }
 }
 
+/* Payload stretches the list table into both page margins (width +2 gutters, `left: -gutter`, `padding-left: gutter`), written
+   for left-to-right. In Arabic a box wider than its parent overflows to the left, so the same `left` put it two gutters past
+   the page's edge and the whole page scrolled sideways (80 px on a tablet with the sidebar open). The mirror image: */
+@media (min-width: 768px) {
+  [dir='rtl'] .collection-list .table {
+    left: auto;
+    right: calc(var(--gutter-h) * -1);
+    padding-left: 0;
+    padding-right: var(--gutter-h);
+  }
+  [dir='rtl'] .collection-list .table::after { padding-right: 0; padding-left: var(--gutter-h); }
+}
+
 /* ── List pages on a phone: each row a card ─────────────────────────────────────────────────────────────────────────────
    Four columns do not fit 390 px: the table ran past the screen and the whole page scrolled sideways. Below 768 px a row is a
    card: the checkbox at the start, the title (the whole card opens the document), the other columns as quiet lines under it.
@@ -1677,6 +1690,13 @@ html[dir='rtl'] .hc-profile__out svg { transform: scaleX(-1); }
 }
 /* phones: the initial alone, the header has room for nothing more */
 @media (max-width: 560px) {
+  .app-header__account.hc-account { padding: 0; border: 0; gap: 0; background: transparent; }
+  .hc-account__name, .hc-account__chevron { display: none; }
+}
+/* a narrow header, whatever the window: a tablet with the sidebar open leaves the page ~530 px, and the full chip pushed
+   the header 9 px past the page edge (the page scrolled sideways). The header's own width decides. */
+.app-header__content { container: hc-header / inline-size; }
+@container hc-header (max-width: 700px) {
   .app-header__account.hc-account { padding: 0; border: 0; gap: 0; background: transparent; }
   .hc-account__name, .hc-account__chevron { display: none; }
 }

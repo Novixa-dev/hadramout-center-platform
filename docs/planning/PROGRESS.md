@@ -5,8 +5,8 @@
 
 ## Dashboard on a phone (2026-12-12, 5.23.1)
 
-- The sections menu is a drawer up to 768 px; list rows are cards up to 767 px; the backups page has the header controls and the bottom bar. `admin-e2e` 123/123 (was 75), with journeys for the drawer (both directions), list cards, header controls and tablet/desktop.
-- Worth knowing: Payload isolates `.template-default`, so anything that must layer with the menu goes inside it; Payload stretches several boxes with physical `left` (list table, profile rules), which breaks in Arabic or English on a phone; on a phone `innerWidth` grows with overflowing content, so overflow checks compare with the device width.
+- The sections menu is a drawer up to 768 px; list rows are cards up to 767 px; the backups page has the header controls and the bottom bar. `admin-e2e` 124/124 (was 75), with journeys for the drawer (both directions), list cards, header controls and tablet/desktop.
+- Worth knowing: Payload isolates `.template-default`, so anything that must layer with the menu goes inside it; Payload stretches several boxes with physical `left` (list table, profile rules), which breaks in Arabic or English on a phone; on a phone `innerWidth` grows with overflowing content, so overflow checks compare with the device width; Puppeteer hides scrollbars by default while CI's Chrome draws them, so `admin-e2e` launches without `--hide-scrollbars` (that is how the tablet overflows showed up).
 - Sorting by column header is not offered on a phone (the cards have no header row); search and filters are.
 
 ## Launch night (2026-12-11, 5.23.0)
