@@ -8,7 +8,6 @@ export const Announcements: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'pinned', 'expiresAt', 'status'],
-    group: L('المحتوى', 'Content'),
   },
   defaultSort: '-publishedAt',
   access: contentAccess,

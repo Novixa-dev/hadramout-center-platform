@@ -94,3 +94,12 @@ test('files are found at the old site’s new address, and book PDFs with direct
   assert.ok(resolveLegacyPath(['2023', '10', '‎⁨في-حضرة-رائد-الطليعة⁩.pdf']));
   assert.equal(resolveLegacyPath(['2023', '‮..', 'x.pdf']), null);
 });
+
+test('staff uploads skip the proxy (it would cut them at 10 MB); nothing else does', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync('src/proxy.ts', 'utf8').match(/matcher: \['\/(.+?)', \{ source: '\/api\/media\/:path\*', missing: \[\{ type: 'cookie', key: 'payload-token' \}\] \}\]/)?.[1];
+  assert.ok(src);
+  const all = new RegExp(`^/${src}$`);
+  for (const p of ['/api/media', '/api/media/5', '/api/media/file/a.pdf', '/_next/static/x.js']) assert.ok(!all.test(p), p);
+  for (const p of ['/', '/ar', '/api/news', '/api/mediation', '/api/hc/contact', '/admin']) assert.ok(all.test(p), p);
+});

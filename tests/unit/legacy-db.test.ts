@@ -36,6 +36,7 @@ test('bodies: files keep the address we serve, links to the old site become our 
   assert.match(out, /files\.hadramout\.center\/media\/2025\/12\/photo\.jpg/);
   assert.match(out, /href="\/news\/9690"/);
   assert.doesNotMatch(out, /1234/);
+  assert.doesNotMatch(legacyBody('<figure><a href="/x.jpg"><img src="https://files.hadramout.center/media/x.jpg"></a></figure><h3><mark>عنوان</mark></h3>', media), /<a |<mark/);
 });
 
 test('the committed data holds public content only', () => {

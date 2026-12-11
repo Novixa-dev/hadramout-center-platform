@@ -29,6 +29,7 @@ import { DEFAULT_LOCALE, PAYLOAD_LOCALES } from './i18n/locales.ts';
 import { migrations } from './migrations/index.ts';
 import { ADMIN_TRANSLATIONS } from './admin/i18n.ts';
 import { withStatusCells } from './collections/status-cells.ts';
+import { withAdminGroups } from './collections/admin-groups.ts';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -50,17 +51,20 @@ export default buildConfig({
       graphics: { Logo: '/admin/Brand#Logo', Icon: '/admin/Brand#Icon' },
       actions: ['/admin/HeaderActions#HeaderActions'],
       beforeLogin: ['/admin/HeaderActions#LoginLanguage'],
-      beforeDashboard: ['/admin/EditorialDashboard#EditorialDashboard'],
       beforeNavLinks: ['/admin/components/NavHomeLink#NavHomeLink'],
       logout: { Button: '/admin/components/LogoutButton#LogoutButton' },
       providers: ['/admin/components/PasswordReveal#PasswordReveal'],
       // No email adapter is configured: Payload's own screen would promise a reset email that never leaves the server.
-      views: { forgot: { Component: '/admin/ForgotPassword#ForgotPassword', path: '/forgot' } },
+      views: {
+        // replaces Payload's own card list, which repeated every section the sidebar and the dashboard already show
+        dashboard: { Component: '/admin/EditorialDashboard#EditorialDashboard' },
+        forgot: { Component: '/admin/ForgotPassword#ForgotPassword', path: '/forgot' },
+      },
     },
   },
   i18n: { supportedLanguages: { ar, en }, fallbackLanguage: 'ar', translations: ADMIN_TRANSLATIONS },
   localization: { locales: PAYLOAD_LOCALES, defaultLocale: DEFAULT_LOCALE, fallback: true },
-  collections: withStatusCells([News, Articles, Books, Magazines, Events, ForumEvents, Videos, Encyclopedia, Audio, Announcements, Promotions, Partners, Testimonials, Authors, Categories, Pages, Timeline, Media, Glossary, Reviews, Messages, Subscribers, Orders, Pledges, Receipts, Volunteers, Members, TranslationUsage, Users]),
+  collections: withStatusCells(withAdminGroups([News, Articles, Books, Magazines, Events, ForumEvents, Videos, Encyclopedia, Audio, Announcements, Promotions, Partners, Testimonials, Authors, Categories, Pages, Timeline, Media, Glossary, Reviews, Messages, Subscribers, Orders, Pledges, Receipts, Volunteers, Members, TranslationUsage, Users])),
   globals: [Site],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
@@ -82,7 +86,8 @@ export default buildConfig({
 
   },
   sharp,
-  // an issue of the magazine is a PDF of up to 65 MB; the proxies (deploy/) and Cloudflare stop at 100 MB
-  upload: { limits: { fileSize: 100 * 1024 * 1024 }, abortOnLimit: true },
+  // an issue of the magazine is a PDF of up to 65 MB; the proxies (deploy/) and Cloudflare stop at 100 MB. Payload's own ceilings
+  // are 20 MB a file and 50 MB a request; src/proxy.ts has the matching exception to Next's 10 MB
+  upload: { limits: { fileSize: 100 * 1024 * 1024 }, requestSizeLimit: 101 * 1024 * 1024, abortOnLimit: true },
   plugins: [],
 });

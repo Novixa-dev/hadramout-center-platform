@@ -8,7 +8,7 @@ const AUDIO_TYPES = ['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'aud
 export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: L('ملف وسائط', 'Media file'), plural: L('الوسائط', 'Media') },
-  admin: { group: L('المحتوى', 'Content'), useAsTitle: 'filename' },
+  admin: { useAsTitle: 'filename' },
   access: { read: () => true, create: isEditorOrAdmin, update: isEditorOrAdmin, delete: isAdmin },
   hooks: {
     beforeOperation: [

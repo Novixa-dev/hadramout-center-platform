@@ -21,7 +21,6 @@ function contentCollection(
     labels,
     admin: {
       useAsTitle: 'title',
-      group: L('المحتوى', 'Content'),
       defaultColumns: opts.columns ?? ['title', 'status', 'publishedAt'],
       listSearchableFields: ['title'],
     },

@@ -37,7 +37,7 @@ const SELECT: Record<ContentType, Record<string, true>> = {
   book: { title: true, publishedAt: true, datePrecision: true, year: true, category: true, authors: true, pdf: true, cover: true, coverUrl: true, featured: true },
   magazine: { title: true, publishedAt: true, datePrecision: true, issueNumber: true, pdf: true, cover: true, coverUrl: true, featured: true },
   event: { title: true, publishedAt: true, datePrecision: true, eventDate: true, kind: true, cover: true, coverUrl: true, featured: true },
-  forum: { title: true, publishedAt: true, datePrecision: true, eventDate: true, cover: true, coverUrl: true, featured: true },
+  forum: { title: true, publishedAt: true, datePrecision: true, eventDate: true, youtubeId: true, cover: true, coverUrl: true, featured: true },
   video: { title: true, publishedAt: true, datePrecision: true, cover: true, coverUrl: true, featured: true },
   encyclopedia: { title: true, publishedAt: true, datePrecision: true, category: true, authors: true, cover: true, coverUrl: true, featured: true },
 };
@@ -60,6 +60,7 @@ function toRow(type: ContentType, d: Raw): Row {
     hasPdf: typeof d.pdf === 'string' && d.pdf.length > 0,
     hasCover: Boolean(d.cover || d.coverUrl),
     featured: Boolean(d.featured),
+    hasVideo: Boolean(d.youtubeId),
     kind: typeof d.kind === 'string' ? d.kind : null,
   };
 }
@@ -225,10 +226,11 @@ export async function rowCount(type: ContentType): Promise<number> {
 }
 
 /** Newest (or soonest/oldest) documents of a type without any filtering — home page blocks and "more like this" lists. */
-export async function latest(type: ContentType, lang: string, limit: number, opts: { when?: 'upcoming' | 'past'; sort?: Sort; withCover?: boolean } = {}): Promise<Doc[]> {
+export async function latest(type: ContentType, lang: string, limit: number, opts: { when?: 'upcoming' | 'past'; sort?: Sort; withCover?: boolean; withVideo?: boolean } = {}): Promise<Doc[]> {
   const rows = await getRows(type);
   let filtered = filterRows(rows, { when: opts.when });
   if (opts.withCover) filtered = filtered.filter((r) => r.hasCover);
+  if (opts.withVideo) filtered = filtered.filter((r) => r.hasVideo);
   const ids = sortRows(filtered, opts.sort ?? 'newest')
     .slice(0, limit)
     .map((r) => r.id);

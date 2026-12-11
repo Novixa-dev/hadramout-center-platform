@@ -96,4 +96,13 @@ export function proxy(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ['/((?!_next/static|_next/image).*)'] };
+/**
+ * Next buffers the body of every request the proxy sees and keeps only the first 10 MB, so an upload above that arrived cut off
+ * and failed (issues of the magazine are PDFs of up to 65 MB). Staff uploads therefore skip the proxy; raising the limit instead
+ * (`proxyClientMaxBodySize`) would let anyone make the server hold 100 MB per request on every public address. Without a session
+ * cookie /api/media still comes through here, with the REST ceiling and the 10 MB cap; a made-up cookie gains nothing but the
+ * size, which the reverse proxy stops at 100 MB, and Payload still checks the session.
+ */
+export const config = {
+  matcher: ['/((?!_next/static|_next/image|api/media(?:/|$)).*)', { source: '/api/media/:path*', missing: [{ type: 'cookie', key: 'payload-token' }] }],
+};

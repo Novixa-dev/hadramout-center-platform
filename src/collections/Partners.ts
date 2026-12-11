@@ -8,7 +8,6 @@ export const Partners: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'category', 'hasWrittenConsent', 'status'],
-    group: L('المحتوى', 'Content'),
   },
   defaultSort: 'order',
   access: contentAccess,

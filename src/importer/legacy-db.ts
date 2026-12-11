@@ -77,8 +77,12 @@ export function readLegacyDump(sql: string): LegacyDatabase {
 export function legacyBody(html: string, media: Map<string, string>): string {
   const rewired = html
     .replace(/https:\/\/media\.hadramout\.center\/([^"'\s<>)]+)/g, (url, key: string) => media.get(key) ?? media.get(safeDecode(key)) ?? url)
+    .replace(/<\/?mark\b[^>]*>/g, '') // the old editor's yellow highlighter on headings
     .replace(/href="https?:\/\/(?:www\.)?hadramout\.center(\/[^"]*)?"/g, (_m, path: string | undefined) => `href="${path || '/'}"`);
-  return sanitizeBody(cleanLegacyBody(parse(rewired)).innerHTML);
+  const root = cleanLegacyBody(parse(rewired));
+  // a picture that only links to itself is a link with no name: keep the picture
+  for (const a of root.querySelectorAll('a')) if (a.querySelector('img') && !a.text.trim()) a.replaceWith(...a.childNodes);
+  return sanitizeBody(root.innerHTML);
 }
 
 function safeDecode(s: string): string {

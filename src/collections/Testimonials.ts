@@ -12,7 +12,6 @@ export const Testimonials: CollectionConfig = {
   admin: {
     useAsTitle: 'personName',
     defaultColumns: ['personName', 'institution', 'hasWrittenConsent', 'status'],
-    group: L('المحتوى', 'Content'),
   },
   defaultSort: '-date',
   access: { ...contentAccess, read: readConsented },

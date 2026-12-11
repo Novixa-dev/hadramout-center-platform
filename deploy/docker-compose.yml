@@ -13,7 +13,7 @@ services:
       - hc_data:/data
     networks:
       - edge
-    mem_limit: 1g
+    mem_limit: ${APP_MEM_LIMIT:-2g}   # measured peak 0.8 GB; a 65 MB PDF upload is held in memory while it is checked
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/hc/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s

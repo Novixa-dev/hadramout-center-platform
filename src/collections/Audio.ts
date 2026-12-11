@@ -8,7 +8,6 @@ export const Audio: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'presenter', 'duration', 'status'],
-    group: L('المحتوى', 'Content'),
   },
   defaultSort: '-publishedAt',
   access: contentAccess,

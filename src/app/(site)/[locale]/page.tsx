@@ -36,17 +36,18 @@ export default async function Home({ params }: Props) {
   if (!isLocale(locale)) notFound();
   const ctx = makeCtx(locale);
   const { t, href, lang } = ctx;
-  const [site, counts, issues, articles, news, books, upcoming, recentEvents, forum, videos, topics, authors, timeline, announcements] = await Promise.all([
+  const [site, counts, issues, articles, news, books, upcoming, recentEvents, forum, videos, recorded, topics, authors, timeline, announcements] = await Promise.all([
     getSite(locale),
     Promise.all((['article', 'book', 'magazine', 'event', 'forum', 'news'] as const).map(rowCount)),
     latest('magazine', locale, 8),
     latest('article', locale, 6),
     latest('news', locale, 4),
     latest('book', locale, 10),
-    latest('event', locale, 3, { when: 'upcoming', sort: 'oldest' }),
-    latest('event', locale, 3),
-    latest('forum', locale, 12),
+    latest('event', locale, 5, { when: 'upcoming', sort: 'oldest' }),
+    latest('event', locale, 5),
+    latest('forum', locale, 4),
     latest('video', locale, 3),
+    latest('forum', locale, 1, { withVideo: true }),
     getTopics(locale),
     topAuthors(locale, 14),
     listTimeline(locale),
@@ -56,7 +57,8 @@ export default async function Home({ params }: Props) {
   const issue = issues[0];
   const events = upcoming.length ? upcoming : recentEvents;
   // the newest forum meeting that was recorded: «إبراز منتدى عميد الوفاء مع الفيديو» (the Center's meeting, 2026-11-28)
-  const forumVideo = forum.map((doc) => ({ doc, yt: youtubeId(doc.youtubeId as string | null) })).find((x): x is { doc: (typeof forum)[number]; yt: string } => x.yt !== null);
+  const recording = youtubeId(recorded[0]?.youtubeId as string | null | undefined);
+  const forumVideo = recorded[0] && recording ? { doc: recorded[0], yt: recording } : null;
   const roots = topics.roots.filter((r) => r.total > 0 && r.children.length > 0).slice(0, 8);
   const fmt = new Intl.NumberFormat('en');
 

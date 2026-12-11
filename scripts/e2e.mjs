@@ -306,6 +306,8 @@ await journey('section search, sort and filters', async (page) => {
   if (find) {
     await find.evaluate((el) => { el.closest('details').open = true; }); // the author facet starts collapsed
     const total = await page.$$eval('.facet__find ~ .facet__list > .check', (l) => l.length);
+    // the list slides open, and until it has the box cannot take focus: typing at once would go to the page instead
+    await waitFor(() => find.evaluate((el) => { el.focus(); return document.activeElement === el; }), Boolean, 5000);
     await find.type('أحمد', { delay: 30 });
     await new Promise((r) => setTimeout(r, 700));
     const visible = await page.$$eval('.facet__find ~ .facet__list > .check:not([hidden])', (l) => l.length);

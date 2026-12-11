@@ -98,7 +98,8 @@ function subscribe(listener: () => void) {
   };
 }
 
-function useWaiting(): State {
+/** What is waiting, shared by every component that shows it (one poller). */
+export function useWaiting(): State {
   return useSyncExternalStore(subscribe, () => state, () => EMPTY);
 }
 

@@ -21,6 +21,8 @@ export interface Row {
   hasPdf: boolean;
   hasCover: boolean;
   featured: boolean;
+  /** has a YouTube recording (forum meetings) */
+  hasVideo?: boolean;
   /** event type (conference, seminar…), events only */
   kind?: string | null;
 }

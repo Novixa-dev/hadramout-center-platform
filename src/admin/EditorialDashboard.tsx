@@ -5,15 +5,18 @@ import { listUrl } from './links.ts';
 import { ScholarlyNormalizerWidget } from './components/ScholarlyNormalizerWidget.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { queueByKey, queueHref } from './queues.ts';
+import { since } from './since.ts';
+import { CARD_SECTIONS, CREATE_ORDER, GROUPS, SECTIONS, sectionBySlug, type Section } from './sections.ts';
 import { waitingCounts } from '../lib/waiting.ts';
 
 /**
- * The admin home, above Payload's own collection list. Mobile first, in order of urgency:
- * - a masthead that says in one sentence how much is waiting
- * - what needs attention (requests, receipts, reviews…) as one list; empty queues are named once, quietly
- * - creating new content, recent edits, the state of every section (published / drafts / archived)
- * - the scholarly punctuation tool, today's machine-translation budget and shortcuts
- * On a wide screen the same blocks sit in two columns (custom.scss, container query on .hc-dash).
+ * The admin home (Payload's `views.dashboard`). Designed for a phone first, in the order of the work:
+ * - who you are and, in one sentence, what is waiting
+ * - what needs attention: rows only for queues with something in them
+ * - create: the eight things staff make, one tap each
+ * - the content sections as cards: how much is published, drafts to finish, when something was last added
+ * - recent edits, then the rest of the admin, the tools and the translation budget
+ * The DOM is in that order at every width; from 900 px the last parts sit two by two (container query on .hc-dash).
  * Every number is a real count run with the signed-in user's own access (overrideAccess: false).
  */
 
@@ -22,251 +25,162 @@ interface Props {
   payload: Payload;
   user?: { id?: number | string; name?: string; email?: string; role?: Role; collection?: string } | null;
   i18n?: { language?: string };
+  visibleEntities?: { collections?: string[] };
 }
-
-const CONTENT: { slug: CollectionSlug; ar: string; en: string }[] = [
-  { slug: 'news', ar: 'الأخبار', en: 'News' },
-  { slug: 'articles', ar: 'المقالات والدراسات', en: 'Articles & studies' },
-  { slug: 'books', ar: 'الكتب', en: 'Books' },
-  { slug: 'magazines', ar: 'أعداد المجلة', en: 'Magazine issues' },
-  { slug: 'events', ar: 'المؤتمرات والندوات', en: 'Conferences & seminars' },
-  { slug: 'forum-events', ar: 'منتدى عميد الوفاء', en: 'Forum' },
-  { slug: 'audio', ar: 'الصوتيات والبودكاست', en: 'Audio & Podcasts' },
-  { slug: 'videos', ar: 'المرئيات', en: 'Videos' },
-  { slug: 'encyclopedia', ar: 'الموسوعة الحضرمية', en: 'Encyclopedia' },
-  { slug: 'announcements', ar: 'الإعلانات والبيانات', en: 'Announcements' },
-  { slug: 'promotions', ar: 'الإعلانات الترويجية', en: 'Promotions (ads)' },
-  { slug: 'partners', ar: 'الشركاء والجهات', en: 'Partners' },
-  { slug: 'pages', ar: 'الصفحات التعريفية', en: 'Pages' },
-];
+type Recent = { slug: string; id: number | string; title: string; status?: string; updatedAt: string };
+type Task = { key: string; icon: IconName; label: string; n: number; href: string; hint: string; upkeep?: boolean };
 
 const GUIDE_URL = 'https://github.com/Novixa-dev/hadramout-center-platform/blob/master/docs/06-handover/admin-guide-ar.md';
+const RECENT = 6;
 
-/** The home page's strip (src/app/(site)/[locale]/page.tsx): the archive's main sections, each with its count. */
-const STRIP = [
-  ['articles', 'statArticles'],
-  ['books', 'statBooks'],
-  ['magazines', 'statIssues'],
-  ['events', 'statEvents'],
-  ['news', 'statNews'],
-] as const;
-
-type Recent = { slug: string; type: string; id: number | string; title: string; status?: string; updatedAt: string };
-
-export async function EditorialDashboard({ payload, user, i18n }: Props) {
+export async function EditorialDashboard({ payload, user, i18n, visibleEntities }: Props) {
   if (!user) return null;
   const lang = i18n?.language === 'en' ? 'en' : 'ar';
   const t = dashboardStrings(lang);
   const role: Role = user.role ?? 'editor';
   const staff = role !== 'reviewer';
-  const nf = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en');
-  const df = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
-  const dtf = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const locale = lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB';
+  const nf = new Intl.NumberFormat(locale);
+  const day = new Intl.DateTimeFormat(locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Aden' });
+  const now = new Date();
   const asUser = { user: user as never, overrideAccess: false } as const;
+  const visible = (s: Section) => visibleEntities?.collections?.includes(s.slug) ?? true;
 
-  const count = async (collection: CollectionSlug, where: Where): Promise<number | null> => {
-    try {
-      return (await payload.count({ collection, where, ...asUser })).totalDocs;
-    } catch {
-      return null;
-    }
+  const count = (collection: string, where: Where): Promise<number | null> =>
+    payload.count({ collection: collection as CollectionSlug, where, ...asUser }).then((r) => r.totalDocs, () => null);
+  const newest = (s: Section): Promise<string | null> => {
+    if (!s.date) return Promise.resolve(null);
+    const field = s.date;
+    return payload
+      .find({ collection: s.slug as CollectionSlug, where: { and: [{ status: { equals: 'published' } }, { [field]: { exists: true } }] }, sort: `-${field}`, limit: 1, depth: 0, select: { [field]: true } as never, ...asUser })
+      .then((r) => ((r.docs[0] as unknown as Record<string, string> | undefined)?.[field] ?? null), () => null);
   };
+  const edited = (s: Section): Promise<Recent[]> =>
+    payload
+      .find({ collection: s.slug as CollectionSlug, sort: '-updatedAt', limit: RECENT, depth: 0, locale: 'ar', select: { title: true, status: true, updatedAt: true } as never, ...asUser })
+      .then((r) => (r.docs as unknown as { id: number; title?: string; status?: string; updatedAt: string }[]).map((d) => ({ slug: s.slug, id: d.id, title: d.title || t.untitled, status: d.status, updatedAt: d.updatedAt })), () => []);
 
+  const cardSections = CARD_SECTIONS.filter(visible);
+  const pages = sectionBySlug('pages');
   // the queues visitors wait on: the same counts as the header's bell and the sidebar's inbox (src/admin/queues.ts)
-  const [queues, uncategorised, overview, latestEvent, recentLists, usage] = await Promise.all([
+  const [queues, uncategorised, cards, recentLists, usage] = await Promise.all([
     waitingCounts(payload, user as never),
     staff ? count('articles', { and: [{ status: { equals: 'published' } }, { category: { exists: false } }] }) : null,
     Promise.all(
-      CONTENT.map(async (c) => {
-        const [published, draft, archived] = await Promise.all(['published', 'draft', 'archived'].map((s) => count(c.slug, { status: { equals: s } })));
-        return { ...c, published, draft, archived };
+      cardSections.map(async (section) => {
+        const [published, draft, last] = await Promise.all([count(section.slug, { status: { equals: 'published' } }), count(section.slug, { status: { equals: 'draft' } }), newest(section)]);
+        return { section, published, draft, last };
       }),
     ),
-    staff
-      ? payload
-          .find({ collection: 'events', where: { status: { equals: 'published' } }, sort: '-eventDate', limit: 1, depth: 0, ...asUser })
-          .then((r) => (r.docs[0] as { eventDate?: string } | undefined)?.eventDate ?? null)
-          .catch(() => null)
-      : null,
-    Promise.all(
-      CONTENT.map((c) =>
-        payload
-          .find({ collection: c.slug, sort: '-updatedAt', limit: 6, depth: 0, locale: 'ar', select: { title: true, status: true, updatedAt: true } as never, ...asUser })
-          .then((r) => (r.docs as unknown as { id: number; title?: string; status?: string; updatedAt: string }[]).map((d): Recent => ({ slug: c.slug, type: lang === 'ar' ? c.ar : c.en, id: d.id, title: d.title || t.untitled, status: d.status, updatedAt: d.updatedAt })))
-          .catch(() => [] as Recent[]),
-      ),
-    ),
+    Promise.all([...cardSections, ...(pages ? [pages] : [])].map(edited)),
     payload
-      .find({ collection: 'translation-usage', where: { day: { equals: new Date().toISOString().slice(0, 10) } }, limit: 20, depth: 0, ...asUser })
-      .then((r) => (r.docs as unknown as { charsIn?: number }[]).reduce((n, d) => n + (d.charsIn ?? 0), 0))
-      .catch(() => null),
+      .find({ collection: 'translation-usage', where: { day: { equals: now.toISOString().slice(0, 10) } }, limit: 20, depth: 0, ...asUser })
+      .then((r) => (r.docs as unknown as { charsIn?: number }[]).reduce((n, d) => n + (d.charsIn ?? 0), 0), () => null),
   ]);
 
-  const recent = recentLists.flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 8);
-  const statusLabel = (s?: string) => (s === 'published' ? t.published : s === 'archived' ? t.archived : t.draft);
+  const recent = recentLists.flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, RECENT);
   const limit = loadConfig().translation.dailyCharLimit;
-  // the home page's strip of the archive's main sections, with the same words after each number
-  const strip = STRIP.map(([slug, key]) => ({ slug, n: overview.find((c) => c.slug === slug)?.published ?? null, label: t[key] })).filter((s) => s.n);
 
-  // Everything that waits for someone. Items with something new become rows; the rest are named once, quietly, below them.
-  // `upkeep` is the editors' own backlog (articles without a topic): listed, but not counted as people waiting for an answer.
-  type Task = { key: string; icon: IconName; label: string; quiet: string; n: number | null; href: string; hint: string; upkeep?: boolean };
-  const all: Task[] = [
-    ...queues.flatMap(({ key, n }): Task[] => {
-      const q = queueByKey(key);
-      return q ? [{ key, icon: q.icon, label: t[q.label], quiet: t[q.quiet], n, href: queueHref(q), hint: t[q.hint] }] : [];
-    }),
-    { key: 'uncat', icon: 'tag', label: t.uncategorised, quiet: t.qUncategorised, n: uncategorised, href: listUrl('articles', { category: { exists: 'false' }, status: { equals: 'published' } }), hint: t.uncategorisedHint, upkeep: true },
+  // `upkeep` is the editors' own backlog (articles without a topic): listed, but not counted as people waiting for an answer
+  const waiting: Task[] = queues.flatMap(({ key, n }) => {
+    const q = queueByKey(key);
+    return q && n ? [{ key, icon: q.icon, label: t[q.label], n, href: queueHref(q), hint: t[q.hint] }] : [];
+  });
+  const tasks: Task[] = [
+    ...waiting,
+    ...(uncategorised ? [{ key: 'uncat', icon: 'tag' as const, label: t.uncategorised, n: uncategorised, href: listUrl('articles', { category: { exists: 'false' }, status: { equals: 'published' } }), hint: t.uncategorisedHint, upkeep: true }] : []),
   ];
-  const tasks = all.filter((task) => task.n !== null);
-  const active = tasks.filter((task) => !task.upkeep && (task.n ?? 0) > 0);
-  const quiet = tasks.filter((task) => task.n === 0);
-  const upkeep = tasks.filter((task) => task.upkeep && (task.n ?? 0) > 0);
-  const waitingTotal = active.reduce((sum, task) => sum + (task.n ?? 0), 0);
-  // a row of the site's event lists: the number in the square where an event shows its day, then what it is and what to do
-  const row = (task: Task) => (
-    <li key={task.key}>
-      <a href={task.href} className="hc-row" data-key={task.key} data-count={task.n ?? 0}>
-        <span className={`hc-tile${task.upkeep ? ' hc-tile--quiet' : ''}`}>
-          <strong>{nf.format(task.n ?? 0)}</strong>
-        </span>
-        <span className="hc-row__text">
-          <span className="hc-row__title"><Icon name={task.icon} />{task.label}</span>
-          <span className="hc-row__hint">{task.hint}</span>
-        </span>
-        <span className="hc-row__go"><Icon name="chevron" /></span>
-      </a>
-    </li>
-  );
-  const showEvent = latestEvent !== null && staff;
-  const eventDay = latestEvent ? new Date(latestEvent) : null;
-  const waiting = waitingLine(lang, waitingTotal, (n) => nf.format(n));
-  const roleName = role === 'admin' ? t.roleAdmin : role === 'reviewer' ? t.roleReviewer : t.roleEditor;
-  const head = (id: string, title: string, more?: { href: string; label: string }) => (
-    <div className="hc-sec__head">
-      <h2 id={id}>{title}</h2>
-      {more ? <a className="hc-more" href={more.href}>{more.label}<Icon name="chevron" /></a> : null}
-    </div>
-  );
+  const waitingTotal = waiting.reduce((sum, task) => sum + task.n, 0);
+
+  const statusLabel = (s?: string) => (s === 'published' ? t.published : s === 'archived' ? t.archived : t.draft);
+  const head = (id: string, title: string) => <h2 id={id} className="hc-sec__title">{title}</h2>;
+  const chip = (s: Section) => <li key={s.slug}><a className="hc-chip" href={listUrl(s.slug)}><Icon name={s.icon} /><span>{s.label[lang]}</span></a></li>;
 
   return (
-    <div className="hc-dash">
-      {/* The site's page head: a band of paper with the Center's pattern, the title in Naskh, one line under it, and the home
-          page's strip of numbers. A div, not <header>: Payload's app header is already the page's banner landmark. */}
-      <div className="hc-head">
-        <p className="hc-head__meta">
-          <span>{df.format(new Date())}</span>
-          <span className={`hc-badge hc-badge--${role}`}>{roleName}</span>
-        </p>
-        <h1 className="hc-dash__title">{fill(t.greeting, { name: user.name || user.email || '' })}</h1>
-        <p className="hc-mast__line">{staff ? waiting : t.leadReviewer}</p>
-        {strip.length ? (
-          <ul className="hc-stats" aria-label={t.content}>
-            {strip.map((s) => (
-              <li key={s.slug}>
-                <a href={listUrl(s.slug as CollectionSlug, { status: { equals: 'published' } })}>
-                  <strong>{nf.format(s.n ?? 0)}</strong> <span>{s.label}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
+    <main className="hc-dash-page gutter--left gutter--right">
+      <div className="hc-dash">
+        {/* A div, not <header>: Payload's app header is already the page's banner landmark. */}
+        <div className="hc-head">
+          <p className="hc-head__meta">
+            <span>{day.format(now)}</span>
+            <span className={`hc-badge hc-badge--${role}`}>{role === 'admin' ? t.roleAdmin : role === 'reviewer' ? t.roleReviewer : t.roleEditor}</span>
+          </p>
+          <h1 className="hc-dash__title">{fill(t.greeting, { name: user.name || user.email || '' })}</h1>
+          <p className={`hc-mast__line${staff && !waitingTotal ? ' hc-mast__line--clear' : ''}`}>
+            {staff && !waitingTotal ? <Icon name="check" /> : null}
+            <span>{staff ? waitingLine(lang, waitingTotal, (n) => nf.format(n)) : t.leadReviewer}</span>
+          </p>
+        </div>
 
-      {/* In the DOM in phone order, which is also the reading and focus order. From 880 px the two halves of that order sit
-          side by side: the work (attention, create, recent edits) in the wide column, the reference sections beside it. */}
-      <div className="hc-dash__cols">
-        <div className="hc-dash__col hc-dash__col--main">
-          <section aria-labelledby="hc-dash-attention" className="hc-sec hc-sec--inbox">
-            {head('hc-dash-attention', t.attention)}
-            {active.length ? (
-              <ul className="hc-rows" role="list">
-                {active.map(row)}
-              </ul>
-            ) : (
-              <p className="hc-empty">{t.allClear}</p>
-            )}
-            {quiet.length ? (
-              <p className="hc-quiet">
-                <span>{t.nothingNewIn}</span>{' '}
-                {quiet.map((task, i) => (
-                  <span key={task.key}>
-                    <a href={task.href} data-key={task.key} data-count={0}>{task.quiet}</a>
-                    {i < quiet.length - 1 ? (lang === 'ar' ? '، ' : ', ') : null}
-                  </span>
-                ))}
-              </p>
-            ) : null}
+        <section aria-labelledby="hc-inbox" className="hc-sec">
+          {head('hc-inbox', t.attention)}
+          {tasks.length ? (
+            <ul className="hc-rows" role="list">
+              {tasks.map((task) => (
+                <li key={task.key}>
+                  <a href={task.href} className={`hc-row${task.upkeep ? ' hc-row--quiet' : ''}`} data-key={task.key} data-count={task.n}>
+                    <span className="hc-tile">{nf.format(task.n)}</span>
+                    <span className="hc-row__text">
+                      <span className="hc-row__title">{task.label}</span>
+                      <span className="hc-row__hint">{task.hint}</span>
+                    </span>
+                    <span className="hc-row__go"><Icon name="chevron" /></span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="hc-empty">{t.allClear}</p>
+          )}
+        </section>
+
+        {staff ? (
+          <section aria-labelledby="hc-create" className="hc-sec">
+            {head('hc-create', t.quickActions)}
+            <ul className="hc-launch" role="list">
+              {CREATE_ORDER.map((slug) => {
+                const s = sectionBySlug(slug);
+                return s?.one ? <li key={slug}><a href={`/admin/collections/${slug}/create`}><Icon name={s.icon} /><span>{s.one[lang]}</span></a></li> : null;
+              })}
+            </ul>
+          </section>
+        ) : null}
+
+        <div className="hc-dash__cols">
+          <section aria-labelledby="hc-sections" className="hc-sec">
+            {head('hc-sections', t.sections)}
+            {(['media', 'publishing'] as const).map((group) => (
+              <div key={group} className="hc-group">
+                <h3 className="hc-group__title" id={`hc-group-${group}`}>{GROUPS[group][lang]}</h3>
+                <ul className="hc-cards" role="list" aria-labelledby={`hc-group-${group}`}>
+                  {cards.filter((c) => c.section.group === group).map(({ section: s, published, draft, last }) => (
+                    <li key={s.slug} className="hc-card" data-section={s.slug} data-published={published ?? undefined} data-drafts={draft ?? undefined}>
+                      <a className="hc-card__link" href={listUrl(s.slug)}>
+                        <span className="hc-card__icon"><Icon name={s.icon} /></span>
+                        <span className="hc-card__n">{published === null ? '—' : nf.format(published)}</span>
+                        <span className="hc-card__name">{s.label[lang]}</span>
+                        <span className="hc-card__last">{last ? fill(t.sectionLast, { when: since(last, lang, now) }) : published ? '' : t.sectionNone}</span>
+                      </a>
+                      {draft ? <a className="hc-card__drafts" href={listUrl(s.slug, { status: { equals: 'draft' } })}>{fill(t.sectionDrafts, { n: nf.format(draft) })}</a> : null}
+                      {staff ? <a className="hc-add" href={`/admin/collections/${s.slug}/create`} aria-label={fill(t.sectionAdd, { label: s.one?.[lang] ?? s.label[lang] })} title={fill(t.sectionAdd, { label: s.one?.[lang] ?? s.label[lang] })}><Icon name="plus" /></a> : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </section>
 
-          {upkeep.length || showEvent ? (
-            <section aria-labelledby="hc-dash-upkeep" className="hc-sec">
-              {head('hc-dash-upkeep', t.upkeep)}
-              <ul className="hc-rows" role="list">
-                {upkeep.map(row)}
-                {showEvent ? (
-                  <li>
-                    <a className="hc-row" href={listUrl('events')}>
-                      <span className="hc-tile hc-tile--date">
-                        {eventDay ? (
-                          <>
-                            <strong>{new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric' }).format(eventDay)}</strong>
-                            <span>{new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { month: 'long' }).format(eventDay)}</span>
-                          </>
-                        ) : (
-                          <strong>–</strong>
-                        )}
-                      </span>
-                      <span className="hc-row__text">
-                        <span className="hc-row__title"><Icon name="calendar" />{t.latestEvent}: {eventDay ? df.format(eventDay) : t.noEvent}</span>
-                        <span className="hc-row__hint">{t.latestEventHint}</span>
-                      </span>
-                      <span className="hc-row__go"><Icon name="chevron" /></span>
-                    </a>
-                  </li>
-                ) : null}
-              </ul>
-            </section>
-          ) : null}
-
-          {staff ? (
-            <section aria-labelledby="hc-dash-create" className="hc-sec">
-              {head('hc-dash-create', t.quickActions)}
-              <ul className="hc-chips" role="list">
-                {(
-                  [
-                    ['news', 'news', t.newNews],
-                    ['articles', 'article', t.newArticle],
-                    ['pages', 'page', t.newPage],
-                    ['audio', 'audio', t.newAudio],
-                    ['announcements', 'announcement', t.newAnnouncement],
-                    ['promotions', 'announcement', t.newPromotion],
-                  ] as const
-                ).map(([slug, icon, label], i) => (
-                  <li key={slug}>
-                    <a href={`/admin/collections/${slug}/create`} className={`hc-chip${i === 0 ? ' hc-chip--gold' : ''}`}>
-                      <Icon name={icon} />
-                      <span>{label}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-
-          <section aria-labelledby="hc-dash-recent" className="hc-sec">
-            {head('hc-dash-recent', t.recent)}
+          <section aria-labelledby="hc-recent" className="hc-sec">
+            {head('hc-recent', t.recent)}
             {recent.length ? (
               <ol className="hc-recent" role="list">
                 {recent.map((r) => (
                   <li key={`${r.slug}-${r.id}`}>
-                    <a href={`/admin/collections/${r.slug}/${r.id}`} className="hc-recent__title" dir="auto">
-                      {r.title}
-                    </a>
+                    <a href={`/admin/collections/${r.slug}/${r.id}`} className="hc-recent__title" dir="auto">{r.title}</a>
                     <span className="hc-recent__meta">
                       <span className={`hc-status hc-status--${r.status ?? 'draft'}`}>{statusLabel(r.status)}</span>
-                      <span>{r.type}</span>
-                      <time dateTime={r.updatedAt}>{dtf.format(new Date(r.updatedAt))}</time>
+                      <span>{sectionBySlug(r.slug)?.label[lang]}</span>
+                      <time dateTime={r.updatedAt}>{since(r.updatedAt, lang, now)}</time>
                     </span>
                   </li>
                 ))}
@@ -277,78 +191,37 @@ export async function EditorialDashboard({ payload, user, i18n }: Props) {
           </section>
         </div>
 
-        <div className="hc-dash__col hc-dash__col--side">
-          <section aria-labelledby="hc-dash-content" className="hc-sec">
-            {head('hc-dash-content', t.content)}
-            <div className="hc-table-wrap">
-              <table className="hc-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{t.section}</th>
-                    <th scope="col">{t.published}</th>
-                    <th scope="col">{t.drafts}</th>
-                    <th scope="col">{t.archived}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {overview.map((c) => {
-                    const name = lang === 'ar' ? c.ar : c.en;
-                    // none is a quiet dash on screen and still «0» for a screen reader; drafts waiting to be finished stand out in gold
-                    const cell = (n: number | null, status: string) =>
-                      n === null ? (
-                        '—'
-                      ) : n === 0 ? (
-                        <span className="hc-zero"><span aria-hidden="true">–</span><span className="hc-sr">0</span></span>
-                      ) : (
-                        <a className={status === 'draft' ? 'hc-count hc-count--draft' : 'hc-count'} href={listUrl(c.slug, { status: { equals: status } })}>{nf.format(n)}</a>
-                      );
-                    return (
-                      <tr key={c.slug}>
-                        <th scope="row">
-                          <a href={listUrl(c.slug)}>{name}</a>
-                        </th>
-                        <td>{cell(c.published, 'published')}</td>
-                        <td>{cell(c.draft, 'draft')}</td>
-                        <td>{cell(c.archived, 'archived')}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section aria-labelledby="hc-dash-normalizer" className="hc-sec hc-sec--tool">
-            <ScholarlyNormalizerWidget lang={lang} />
-          </section>
-
-          {usage !== null ? (
-            <section aria-labelledby="hc-dash-tr" className="hc-sec">
-              {head('hc-dash-tr', t.translation)}
-              {usage > 0 && limit > 0 ? (
-                <>
-                  <p className="hc-meter-label">{fill(t.translationUsed, { used: nf.format(usage), limit: nf.format(limit) })}</p>
-                  <meter className="hc-meter" min={0} max={limit} low={limit * 0.7} high={limit * 0.9} optimum={0} value={Math.min(usage, limit)}>
-                    {Math.round((usage / limit) * 100)}%
-                  </meter>
-                </>
-              ) : (
-                <p className="hc-empty">{t.translationNone}</p>
-              )}
-            </section>
-          ) : null}
-
-          <nav aria-labelledby="hc-dash-quick" className="hc-sec">
-            {head('hc-dash-quick', t.quick)}
+        <div className="hc-dash__cols">
+          <nav aria-labelledby="hc-manage" className="hc-sec hc-quick">
+            {head('hc-manage', t.manage)}
             <ul className="hc-chips" role="list">
-              <li><a className="hc-chip" href={`/${lang}`} target="_blank" rel="noopener"><Icon name="external" /><span>{t.viewSite}</span><span className="hc-sr"> {t.newWindow}</span></a></li>
+              {SECTIONS.filter((s) => (s.group === 'site' || s.group === 'requests') && visible(s)).map(chip)}
+              {staff ? <li><a className="hc-chip" href="/admin/globals/site"><Icon name="settings" /><span>{t.settings}</span></a></li> : null}
+              {role === 'admin' ? SECTIONS.filter((s) => s.slug === 'users').map(chip) : null}
               <li><a className="hc-chip" href="/admin/account"><Icon name="user" /><span>{t.profile}</span></a></li>
-              {role === 'admin' ? <li><a className="hc-chip" href="/admin/collections/users"><Icon name="users" /><span>{t.users}</span></a></li> : null}
               <li><a className="hc-chip" href={GUIDE_URL} target="_blank" rel="noopener"><Icon name="book" /><span>{t.guide}</span><span className="hc-sr"> {t.newWindow}</span></a></li>
             </ul>
           </nav>
+
+          <section aria-labelledby="hc-tools" className="hc-sec">
+            {head('hc-tools', t.tools)}
+            <details className="hc-tool">
+              <summary><Icon name="sparkle" /><span>{t.scholarlyAssistTitle}</span></summary>
+              <ScholarlyNormalizerWidget lang={lang} />
+            </details>
+            {usage !== null ? (
+              <p className="hc-meter-label">
+                {t.translation}: {usage > 0 && limit > 0 ? fill(t.translationUsed, { used: nf.format(usage), limit: nf.format(limit) }) : t.translationNone}
+                {usage > 0 && limit > 0 ? (
+                  <meter className="hc-meter" min={0} max={limit} low={limit * 0.7} high={limit * 0.9} optimum={0} value={Math.min(usage, limit)} aria-label={t.translation}>
+                    {Math.round((usage / limit) * 100)}%
+                  </meter>
+                ) : null}
+              </p>
+            ) : null}
+          </section>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

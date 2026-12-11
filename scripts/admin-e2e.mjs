@@ -153,16 +153,16 @@ await journey('admin dashboard numbers and language switch', async (page) => {
   await signIn(page, ADMIN);
   check(page.url().replace(/\/$/, '').endsWith('/admin'), 'signed in to the dashboard', page.url());
   check(Boolean(await page.$('.hc-dash')), 'the editorial dashboard renders');
-  const rows = await page.$$eval('.hc-table tbody tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('th, td')].map((c) => c.textContent.trim())));
+  const card = (slug) => page.$eval(`.hc-card[data-section="${slug}"]`, (c) => ({ published: Number(c.dataset.published), drafts: Number(c.dataset.drafts), shown: Number(c.querySelector('.hc-card__n').textContent.replace(/\D/g, '')) })).catch(() => null);
   const expected = await countOf('articles', '&where[status][equals]=published');
-  const articles = rows.find((r) => r[0] === 'المقالات والدراسات');
-  check(articles && Number(articles[1].replace(/\D/g, '')) === expected, 'published article count equals the database', `${articles?.[1]} vs ${expected}`);
+  const articles = await card('articles');
+  check(articles?.published === expected && articles?.shown === expected, 'published article count equals the database', `${articles?.shown} vs ${expected}`);
   const drafts = await countOf('news', '&where[status][equals]=draft');
-  const news = rows.find((r) => r[0] === 'الأخبار');
-  check(news && Number(news[2].replace(/\D/g, '') || 0) === drafts, 'news draft count equals the database', `${news?.[2]} vs ${drafts}`);
+  check((await card('news'))?.drafts === drafts, 'news draft count equals the database', drafts);
+  check(!(await page.$('.hc-dash-page ~ * .collections__card-list, .collections__card-list')), "Payload's own card list is gone: every section appears once");
   const uncategorised = await countOf('articles', '&where[status][equals]=published&where[category][exists]=false');
-  // a queue with something new is a row with its count; an empty one is named in the quiet line with data-count="0"
-  const shown = await page.$eval('.hc-dash [data-key="uncat"]', (a) => Number(a.dataset.count)).catch(() => null);
+  // a queue with something new is a row with its count; an empty one is not listed
+  const shown = await page.$eval('.hc-dash [data-key="uncat"]', (a) => Number(a.dataset.count)).catch(() => 0);
   check(shown === uncategorised, 'uncategorised-articles count equals the database', `${shown} vs ${uncategorised}`);
   const line = await page.$eval('.hc-mast__line', (p) => p.textContent).catch(() => '');
   check(/ينتظرك|لا شيء ينتظرك/.test(line), 'the masthead says how much is waiting', line);
@@ -332,7 +332,7 @@ await journey('reviewer: translations only', async (page) => {
   check(after.status === 'published' && after.title === before, 'a reviewer cannot unpublish or change the Arabic original', `${pub.status} ${after.status} ${after.title?.slice(0, 30)}`);
   await signIn(page, REVIEWER);
   check((await page.$eval('.hc-badge', (b) => b.textContent)) === 'مراجع ترجمة', 'the dashboard shows the reviewer role');
-  check(!(await page.$('.hc-add')), 'reviewers get no "add" buttons');
+  check(!(await page.$('.hc-add, .hc-launch a')), 'reviewers get no "add" buttons');
   await go(page, `/admin/collections/articles/${target.id}`);
   await page.waitForSelector('.hc-ed-field');
   check(Boolean(await page.$('.hc-ed-field.read-only')) && (await page.$eval('.hc-ed .ProseMirror', (e) => e.getAttribute('contenteditable'))) === 'false', 'the Arabic body is read-only for a reviewer');
@@ -345,6 +345,20 @@ await journey('reviewer: translations only', async (page) => {
 // 6 ── phone layouts ───────────────────────────────────────────────────────────────────────────────────
 await journey('phone: no overflow, header controls do not overlap', async (page) => {
   await signIn(page, ADMIN);
+  // the bottom bar: five places within the thumb's reach, a sheet of things to create, out of the way while typing
+  await page.waitForSelector('.hc-dock', { timeout: 15000 }).catch(() => undefined);
+  const dock = await page.$$eval('.hc-dock > *', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, bottom: r.bottom }; })).catch(() => []);
+  check(dock.length === 5 && dock.every((d) => d.w >= 44 && d.h >= 44 && d.bottom <= 844), 'the bottom bar has five full-size targets on screen', JSON.stringify(dock));
+  await page.click('.hc-dock__create');
+  await sleep(300);
+  check((await page.$$eval('.hc-sheet[open] .hc-launch a', (as) => as.length)) === 8, 'the bar opens the create sheet');
+  await page.keyboard.press('Escape');
+  await sleep(200);
+  check(!(await page.$('.hc-sheet[open]')), 'Escape closes it');
+  await go(page, '/admin/collections/news/create');
+  await page.waitForSelector('#field-title');
+  await page.focus('#field-title');
+  check((await page.$eval('.hc-dock', (d) => getComputedStyle(d).display)) === 'none', 'the bar steps aside while typing');
   const bad = [];
   for (const lang of ['ar', 'en']) {
     await page.setCookie({ name: 'payload-lng', value: lang, url: base });

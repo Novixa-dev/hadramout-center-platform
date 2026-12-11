@@ -6,7 +6,7 @@ type StaffUser = { id?: number | string; role?: string } | null | undefined;
 export const Users: CollectionConfig = {
   slug: 'users',
   labels: { singular: L('مستخدم', 'User'), plural: L('المستخدمون', 'Users') },
-  admin: { useAsTitle: 'name', defaultColumns: ['name', 'email', 'role'], group: L('الإدارة', 'Administration') },
+  admin: { useAsTitle: 'name', defaultColumns: ['name', 'email', 'role'] },
   auth: {
     tokenExpiration: 60 * 60 * 12,
     maxLoginAttempts: 5,
