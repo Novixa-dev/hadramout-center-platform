@@ -58,6 +58,8 @@ let current = '';
 function check(cond, name, detail = '') {
   results.push({ journey: current, ok: Boolean(cond), name, detail: cond ? '' : String(detail) });
   if (!cond) console.log(`  ✗ ${name}${detail ? ` — ${detail}` : ''}`);
+  // GitHub annotation: the failure and its detail in the run summary (readable without log access)
+  if (!cond && process.env.GITHUB_ACTIONS) console.log(`::error title=admin-e2e::${`${current}: ${name} — ${detail}`.replace(/%/g, '%25').replace(/\r?\n/g, '%0A')}`);
 }
 
 // ── REST helpers (cookie sessions, the same API the admin uses) ──────────────────────────────────────────
@@ -552,9 +554,10 @@ await journey('tablet and desktop: the sidebar sits beside the page', async (pag
     const s = await page.evaluate(() => {
       const nav = document.querySelector('.nav'); const r = nav.getBoundingClientRect();
       const w = document.querySelector('.template-default__wrap').getBoundingClientRect();
-      return { pos: getComputedStyle(nav).position, open: nav.classList.contains('nav--nav-open'), nav: Math.round(r.width), page: Math.round(w.width), doc: document.documentElement.scrollWidth, dock: getComputedStyle(document.querySelector('.hc-dock') ?? document.body).display };
+      // clientWidth: the window less a classic scrollbar (CI's Chrome draws one, 15 px; a laptop's often overlays it)
+      return { pos: getComputedStyle(nav).position, open: nav.classList.contains('nav--nav-open'), nav: Math.round(r.width), page: Math.round(w.width), room: document.documentElement.clientWidth, doc: document.documentElement.scrollWidth, dock: getComputedStyle(document.querySelector('.hc-dock') ?? document.body).display };
     });
-    check(s.open && s.pos !== 'fixed' && s.nav > 150 && s.page >= width - s.nav - 2 && s.doc <= width, `${width} px: the open sidebar is a column beside the page, which keeps the rest of the width`, JSON.stringify(s));
+    check(s.open && s.pos !== 'fixed' && s.nav > 150 && s.page >= s.room - s.nav - 2 && s.doc <= s.room, `${width} px: the open sidebar is a column beside the page, which keeps the rest of the width`, JSON.stringify(s));
     check(s.dock === 'none', `${width} px: no phone bar`, s.dock);
   }
 });
