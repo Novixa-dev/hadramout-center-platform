@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.23.1] - 2026-12-12
+### The dashboard on a phone
+- **Sections menu:** on a phone Payload opened it as a screen-wide grid column that squeezed the page to 0 px (in Arabic the menu itself slid off screen, leaving a blank strip). Up to 768 px it is now a drawer over the page from the side of the ☰ button, with a backdrop; Escape, the backdrop and ✕ close it, focus moves in and back, the page behind neither scrolls nor takes focus, the bottom bar steps aside. The backdrop sits inside `.template-default`, which Payload isolates.
+- **Lists:** each row is a card on a phone (title, then the other columns; the whole card opens the document, the checkbox still selects). Payload widened the table into the margins with a physical `left`, and in Arabic the page scrolled sideways.
+- **Overflows found by the stricter checks:** the chart's screen-reader table (a table ignores a 1 px width), the long English «last modified · created» line, the profile settings' rules: each widened an English phone page.
+- **Backups page:** the header controls and the bottom bar (a custom view passes the header actions itself); full-size buttons and fields on a phone.
+- **Tests (`admin-e2e`, 75 → 123 checks):** the phone overflow check measured against `innerWidth`, which grows with the overflow on a phone, so it could not fail; it now measures against 390 px on 9 pages in both languages. New journeys: the drawer in Arabic and English (open from the bar and from ☰, on screen and from the right side, links tappable above the backdrop, Escape/backdrop/✕/link close it, focus, scroll lock), list cards (fit, tap opens, checkbox selects), the backups page, header controls apart, and the sidebar as a column on tablet and desktop.
+
 ## [5.23.0] - 2026-12-11
 ### Launch night: countdown, backups from the dashboard, the platform book
 - **Launch bar:** «official launch soon/in progress» with a live countdown to Monday 14 December 06:00 (Mukalla time); decided again in the browser, falls back to the preview notice after the window (`LAUNCH_START` / `LAUNCH_READY`). Phones get a short line. Checks look for `data-site-notice`.

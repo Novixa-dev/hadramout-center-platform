@@ -763,6 +763,118 @@ html[dir='ltr'] .hc-row__go { transform: scaleX(-1); }
   body:has(:is(input:not([type='checkbox'], [type='radio']), textarea, [contenteditable='true']):focus) .hc-dock { display: none; }
 }
 
+/* ── The sections menu on a phone: a drawer over the page (behaviour in MobileDock.tsx) ──────────────────────────────────
+   Payload's open menu is a grid column as wide as the screen with the page squeezed to 0 px beside it; in Arabic the grid also
+   slid off to the right, leaving a blank strip over a crushed page. Up to 768 px the page keeps its full width, the menu slides
+   in from the start edge (the side of the ☰ button) over a backdrop, and the page behind does not scroll. */
+@media (max-width: 768px) {
+  .template-default,
+  .template-default.template-default--nav-open { display: block; }
+  .template-default .template-default__wrap { inline-size: 100%; min-inline-size: 0; }
+  .template-default .nav.nav--nav-hydrated {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 60;
+    inline-size: min(86vw, 360px);
+    block-size: 100dvh;
+    opacity: 1;
+    visibility: hidden;
+    transform: translateX(-100%);
+    border-inline-end: 1px solid var(--d-border);
+    box-shadow: 0 0 48px rgb(11 19 17 / 0.28);
+    transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.26s;
+  }
+  [dir='rtl'] .template-default .nav.nav--nav-hydrated { transform: translateX(100%); }
+  .template-default .nav.nav--nav-hydrated.nav--nav-open {
+    visibility: visible;
+    transform: none;
+    transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .nav__header { inline-size: 100%; }
+  .nav .nav__scroll { padding-block-end: calc(24px + env(safe-area-inset-bottom)); }
+  .nav .nav__link { min-block-size: 44px; }
+  .nav .nav__mobile-close { min-inline-size: 44px; min-block-size: 44px; justify-content: center; }
+  html:has(.nav--nav-open) { overflow: hidden; }
+  html:has(.nav--nav-open) .hc-dock { display: none; } /* the drawer is full height; ✕, the backdrop or Escape close it */
+  .hc-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 55; /* inside .template-default (isolated by Payload): over the page and its header, under the drawer */
+    padding: 0;
+    border: 0;
+    background: rgb(11 19 17 / 0.5);
+    cursor: pointer;
+    animation: hc-fade 0.2s ease-out;
+  }
+}
+.hc-scrim { display: none; }
+@media (max-width: 768px) { .hc-scrim { display: block; } }
+@keyframes hc-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .template-default .nav.nav--nav-hydrated, .template-default .nav.nav--nav-hydrated.nav--nav-open { transition: none; }
+  .hc-scrim { animation: none; }
+}
+
+/* ── List pages on a phone: each row a card ─────────────────────────────────────────────────────────────────────────────
+   Four columns do not fit 390 px: the table ran past the screen and the whole page scrolled sideways. Below 768 px a row is a
+   card: the checkbox at the start, the title (the whole card opens the document), the other columns as quiet lines under it.
+   Sorting by column header is a desktop feature; the search and filters above stay. */
+@media (max-width: 767px) {
+  /* Payload widens the table into the page margins with a physical `left`, which in Arabic pushed it off the screen */
+  .collection-list .table { overflow: visible; inline-size: 100%; inset-inline-start: auto; left: auto; margin-inline: 0; padding: 0; }
+  .collection-list .table::after { display: none; }
+  .collection-list .table table { display: block; inline-size: 100%; min-inline-size: 0; }
+  .collection-list .table thead { display: none; }
+  .collection-list .table tbody { display: grid; gap: 10px; }
+  .collection-list .table tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 2px;
+    padding: 14px 16px;
+    border: 1px solid var(--d-border);
+    border-radius: 14px;
+    background: var(--d-field);
+    transition: border-color 0.15s;
+  }
+  .collection-list .table tbody tr:not(:has(> .cell-_select)) { grid-template-columns: minmax(0, 1fr); }
+  .collection-list .table tbody tr:has(> td a:focus-visible),
+  .collection-list .table tbody tr:hover { border-color: var(--d-brand); }
+  .collection-list .table tbody tr:has(> .cell-_select input:checked) { border-color: var(--d-brand); background: var(--d-brand-soft); }
+  .collection-list .table tbody tr td {
+    grid-column: -2;
+    position: static; /* Payload makes cells relative; the title link's cover must reach the card */
+    z-index: auto;
+    display: block;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--d-muted);
+    font-size: 0.875rem;
+    line-height: 1.7;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .collection-list .table tbody tr:hover td { background: none; }
+  .collection-list .table tbody tr td:empty { display: none; }
+  .collection-list .table tbody tr td.cell-_select { grid-column: 1; grid-row: 1 / span 8; position: relative; z-index: 1; padding-block-start: 3px; }
+  /* the first column after the checkbox is the title: larger, and its link covers the card */
+  .collection-list .table tbody tr td:is(:first-child, .cell-_select + td) {
+    margin-block-end: 4px;
+    color: var(--d-text);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .collection-list .table tbody tr td:is(:first-child, .cell-_select + td) a::after { content: ''; position: absolute; inset: 0; border-radius: 14px; }
+  .collection-list .table tbody tr td:is(:first-child, .cell-_select + td) a:focus-visible { outline: none; }
+  .collection-list .table tbody tr td:not(:first-child, .cell-_select + td) :is(a, button, select) { position: relative; z-index: 1; }
+}
+
 .hc-sheet {
   inline-size: 100%;
   max-inline-size: 34rem;
@@ -1060,7 +1172,7 @@ html[dir='ltr'] .hc-row__go { transform: scaleX(-1); }
 }
 /* on a phone the gutter is narrow but the drawer's close button (✕) is not */
 @media (max-width: 768px) {
-  .hc-nav-brand { padding-inline-start: 56px; }
+  .hc-nav-brand { padding-inline-start: 68px; }
 }
 .hc-nav-brand__mark { flex: none; inline-size: auto; block-size: 40px; }
 .hc-nav-brand__text { display: flex; flex-direction: column; min-inline-size: 0; }
@@ -1385,6 +1497,14 @@ label.field-label:not(.unstyled) {
 
 /* The edit view's bar (save, more) and side column: a hairline under the bar, the side column on the site's paper band. */
 .doc-controls { border-block-end: 1px solid var(--d-border); }
+/* on a phone the «last modified · created» line wraps instead of running off the screen (English dates are long) */
+@media (max-width: 767px) {
+  .doc-controls__meta { flex-wrap: wrap; inline-size: 100%; min-inline-size: 0; row-gap: 2px; }
+  .doc-controls__meta::after { display: none; }
+  .doc-controls__value-wrap, .doc-controls__value { min-inline-size: 0; white-space: normal; }
+  /* the profile's settings rules are drawn wider than the block from a physical `left`: in English they widened the page */
+  .payload-settings::before, .payload-settings::after { left: 0; inline-size: 100%; }
+}
 .document-fields__sidebar-wrap { background: var(--d-surface-2); }
 @media (max-width: 1024px) {
   .document-fields__sidebar-wrap { background: transparent; }
@@ -2321,6 +2441,12 @@ html[data-theme='dark'] .hc-serp-card__title {
 .hc-backups__table table { inline-size: 100%; border-collapse: collapse; font-size: 0.95rem; }
 .hc-backups__table th, .hc-backups__table td { text-align: start; padding: 0.5rem 0.6rem; border-block-end: 1px solid var(--theme-elevation-100); white-space: nowrap; }
 .hc-backups__note { margin: 0; color: var(--theme-elevation-500); font-size: 0.9rem; }
+@media (max-width: 767px) {
+  .hc-backups__head .btn, .hc-backups__card .btn { inline-size: 100%; min-block-size: 44px; justify-content: center; }
+  .hc-backups__field { max-inline-size: none; }
+  .hc-backups__field input { min-block-size: 44px; }
+  .hc-backups__check { min-block-size: 44px; }
+}
 
 /* dashboard: «Waiting for the Center's review» (src/admin/center-review.ts), folded by default */
 .hc-review > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; border-radius: 8px; }

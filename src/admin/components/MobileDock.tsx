@@ -12,7 +12,14 @@ import { useWaiting } from './Notifications.tsx';
  * Phones only (custom.scss hides it from 768 px up): the five places staff go, within reach of the thumb on every admin page,
  * with «create» in the middle. It steps aside while something is being typed, so it never covers a field or the keyboard.
  * The sheet is a native modal <dialog>: focus stays in it, Escape and the backdrop close it.
+ *
+ * It also runs the sections menu as a phone drawer (custom.scss, up to 768 px): Payload makes the open menu a full-width grid
+ * column that squeezes the page to nothing (and, in Arabic, pushes the menu itself off screen). There it slides over the page
+ * instead, with a backdrop; Escape, the backdrop and ✕ close it (Payload closes it on navigation); focus goes into it and back.
  */
+const PHONE = '(max-width: 768px)';
+const isPhone = () => typeof window !== 'undefined' && window.matchMedia(PHONE).matches;
+
 export function MobileDock() {
   const { i18n } = useTranslation();
   const lang = i18n.language === 'en' ? 'en' : 'ar';
@@ -27,7 +34,30 @@ export function MobileDock() {
   // in <body>: the header is a stacking context of its own, and the bar belongs above the page
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  useEffect(() => sheet.current?.close(), [pathname]);
+  useEffect(() => sheet.current?.close(), [pathname]); // Payload closes the drawer on navigation itself
+  useEffect(() => {
+    if (!navOpen || !isPhone()) return;
+    const back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const page = document.querySelector<HTMLElement>('.template-default__wrap');
+    if (page) page.inert = true;
+    // after the drawer has painted visible (a hidden element cannot take focus)
+    const raf = requestAnimationFrame(() => {
+      for (const a of document.querySelectorAll<HTMLElement>('.nav--nav-open a[href]')) {
+        a.focus({ preventScroll: true });
+        if (document.activeElement === a) break;
+      }
+    });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNavOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', onKey);
+      if (page) page.inert = false;
+      back?.focus({ preventScroll: true });
+    };
+  }, [navOpen, setNavOpen]);
   if (!mounted) return null;
 
   // only what this person may create (a translation reviewer creates nothing)
@@ -38,8 +68,11 @@ export function MobileDock() {
   });
   const admin = config.routes.admin;
   const n = waiting.total;
+  // the backdrop goes next to the drawer: Payload isolates .template-default, so a backdrop in <body> would cover the drawer
+  const frame = document.querySelector('.template-default');
   return createPortal(
     <>
+      {navOpen && frame ? createPortal(<button type="button" className="hc-scrim" tabIndex={-1} aria-label={t.closeMenu} onClick={() => setNavOpen(false)} />, frame) : null}
       <nav className="hc-dock" aria-label={t.label}>
         <a href={admin} aria-current={pathname === admin ? 'page' : undefined}><Icon name="home" /><span>{t.home}</span></a>
         <button type="button" aria-expanded={navOpen} onClick={() => setNavOpen(!navOpen)}><Icon name="menu" /><span>{t.sections}</span></button>

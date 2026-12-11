@@ -182,8 +182,8 @@ const HEADER = {
 
 /** The bar along the bottom of a phone's screen (src/admin/components/MobileDock.tsx). */
 const DOCK = {
-  ar: { label: 'التنقل السريع', home: 'الرئيسية', sections: 'الأقسام', create: 'إنشاء', inbox: 'الوارد', site: 'الموقع', sheet: 'ماذا تريد أن تنشئ؟', close: 'إغلاق', waiting: '{n} بانتظارك' },
-  en: { label: 'Quick navigation', home: 'Home', sections: 'Sections', create: 'Create', inbox: 'Inbox', site: 'Site', sheet: 'What would you like to create?', close: 'Close', waiting: '{n} waiting' },
+  ar: { label: 'التنقل السريع', home: 'الرئيسية', sections: 'الأقسام', create: 'إنشاء', inbox: 'الوارد', site: 'الموقع', sheet: 'ماذا تريد أن تنشئ؟', close: 'إغلاق', closeMenu: 'إغلاق القائمة', waiting: '{n} بانتظارك' },
+  en: { label: 'Quick navigation', home: 'Home', sections: 'Sections', create: 'Create', inbox: 'Inbox', site: 'Site', sheet: 'What would you like to create?', close: 'Close', closeMenu: 'Close the menu', waiting: '{n} waiting' },
 } as const;
 
 const NOTIFY = {

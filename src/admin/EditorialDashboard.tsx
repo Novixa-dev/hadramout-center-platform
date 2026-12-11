@@ -306,11 +306,14 @@ function ActivityChart({ data, series, nf, caption }: { data: { label: string; f
           ))}
         </span>
       </figcaption>
-      <table className="hc-sr">
-        <caption>{caption}</caption>
-        <thead><tr><td />{series.map((s) => <th key={s} scope="col">{s}</th>)}</tr></thead>
-        <tbody>{data.map((d, i) => <tr key={i}><th scope="row">{d.full}</th>{d.per.map((v, k) => <td key={k}>{nf(v)}</td>)}</tr>)}</tbody>
-      </table>
+      {/* a table ignores a 1 px width, so the hiding box is a div around it (the bare table widened an English phone page) */}
+      <div className="hc-sr">
+        <table>
+          <caption>{caption}</caption>
+          <thead><tr><td />{series.map((s) => <th key={s} scope="col">{s}</th>)}</tr></thead>
+          <tbody>{data.map((d, i) => <tr key={i}><th scope="row">{d.full}</th>{d.per.map((v, k) => <td key={k}>{nf(v)}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
     </figure>
   );
 }
