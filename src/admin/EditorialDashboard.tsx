@@ -61,6 +61,20 @@ export async function EditorialDashboard({ payload, user, i18n, visibleEntities 
       .find({ collection: s.slug as CollectionSlug, sort: '-updatedAt', limit: RECENT, depth: 0, locale: 'ar', select: { title: true, status: true, updatedAt: true } as never, ...asUser })
       .then((r) => (r.docs as unknown as { id: number; title?: string; status?: string; updatedAt: string }[]).map((d) => ({ slug: s.slug, id: d.id, title: d.title || t.untitled, status: d.status, updatedAt: d.updatedAt })), () => []);
 
+  // publishing activity: items published per month over the last 12 months (news, articles, events), for the chart
+  const months = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11 + i, 1)));
+  const activitySections = ['news', 'articles', 'events'].map((slug) => sectionBySlug(slug)).filter((s): s is Section => Boolean(s?.date) && visible(s as Section));
+  const activityP = staff
+    ? Promise.all(
+        months.map(async (from, i) => {
+          const to = i < 11 ? months[i + 1] : new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+          const per = await Promise.all(
+            activitySections.map((sec) => count(sec.slug, { and: [{ status: { equals: 'published' } }, { [sec.date as string]: { greater_than_equal: from.toISOString() } }, { [sec.date as string]: { less_than: to.toISOString() } }] })),
+          );
+          return { from, per: per.map((n) => n ?? 0) };
+        }),
+      )
+    : Promise.resolve(null);
   const cardSections = CARD_SECTIONS.filter(visible);
   const pages = sectionBySlug('pages');
   // the queues visitors wait on: the same counts as the header's bell and the sidebar's inbox (src/admin/queues.ts)
@@ -79,6 +93,7 @@ export async function EditorialDashboard({ payload, user, i18n, visibleEntities 
       .then((r) => (r.docs as unknown as { charsIn?: number }[]).reduce((n, d) => n + (d.charsIn ?? 0), 0), () => null),
   ]);
 
+  const activity = await activityP;
   const recent = recentLists.flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, RECENT);
   const limit = loadConfig().translation.dailyCharLimit;
 
@@ -134,6 +149,18 @@ export async function EditorialDashboard({ payload, user, i18n, visibleEntities 
             <p className="hc-empty">{t.allClear}</p>
           )}
         </section>
+
+        {activity ? (
+          <section aria-labelledby="hc-activity" className="hc-sec">
+            {head('hc-activity', t.activity)}
+            <ActivityChart
+              data={activity.map((m) => ({ label: new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(m.from), full: new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(m.from), per: m.per }))}
+              series={activitySections.map((sec) => sec.label[lang])}
+              nf={(n) => nf.format(n)}
+              caption={t.activityHint}
+            />
+          </section>
+        ) : null}
 
         {staff ? (
           <section aria-labelledby="hc-review" className="hc-sec">
@@ -250,5 +277,40 @@ export async function EditorialDashboard({ payload, user, i18n, visibleEntities 
         </div>
       </div>
     </main>
+  );
+}
+
+
+/** Items published per month (stacked by section): CSS columns that keep their text size on a phone; the numbers are also in a table for screen readers. */
+function ActivityChart({ data, series, nf, caption }: { data: { label: string; full: string; per: number[] }[]; series: string[]; nf: (n: number) => string; caption: string }) {
+  const totals = data.map((d) => d.per.reduce((a, b) => a + b, 0));
+  const max = Math.max(1, ...totals);
+  return (
+    <figure className="hc-chart">
+      <div className="hc-chart__plot" aria-hidden="true">
+        {data.map((d, i) => (
+          <div key={i} className="hc-chart__col" title={`${d.full}: ${nf(totals[i])} — ${series.map((s, k) => `${s} ${nf(d.per[k])}`).join(' · ')}`}>
+            <span className="hc-chart__v">{totals[i] ? nf(totals[i]) : ''}</span>
+            <span className="hc-chart__bar" style={{ blockSize: `${(totals[i] / max) * 100}%` }}>
+              {d.per.map((v, k) => (v ? <i key={k} data-k={k} style={{ flexGrow: v }} /> : null))}
+            </span>
+            <span className="hc-chart__m">{d.label}</span>
+          </div>
+        ))}
+      </div>
+      <figcaption>
+        <span>{caption}</span>
+        <span className="hc-chart__legend">
+          {series.map((s, k) => (
+            <span key={s}><i data-k={k} aria-hidden="true" />{s}</span>
+          ))}
+        </span>
+      </figcaption>
+      <table className="hc-sr">
+        <caption>{caption}</caption>
+        <thead><tr><td />{series.map((s) => <th key={s} scope="col">{s}</th>)}</tr></thead>
+        <tbody>{data.map((d, i) => <tr key={i}><th scope="row">{d.full}</th>{d.per.map((v, k) => <td key={k}>{nf(v)}</td>)}</tr>)}</tbody>
+      </table>
+    </figure>
   );
 }

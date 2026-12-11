@@ -2332,3 +2332,22 @@ html[data-theme='dark'] .hc-serp-card__title {
 .hc-review__n { font-size: 0.8em; font-weight: 700; padding: 0.05rem 0.55rem; border-radius: 999px; background: var(--theme-warning-100, #fdf0d5); color: var(--theme-warning-800, #6b4a07); }
 .hc-review > p { margin-block: 0.5rem; }
 @media (prefers-reduced-motion: reduce) { .hc-review > summary::after { transition: none; } }
+
+/* dashboard: publishing activity chart (EditorialDashboard › ActivityChart). Three steps of the Center's green and gold, fine in both themes */
+.hc-dash { --hc-chart-1: #226a5a; --hc-chart-2: #c49952; --hc-chart-3: #7fb8a6; }
+html[data-theme='dark'] .hc-dash { --hc-chart-1: #4fae94; --hc-chart-2: #e0b96a; --hc-chart-3: #9ad3c2; }
+.hc-chart { margin: 0; border: 1px solid var(--theme-elevation-150); border-radius: 12px; padding: 0.9rem 1rem 0.75rem; background: var(--theme-elevation-0); }
+.hc-chart__plot { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0.35rem; align-items: end; block-size: 10rem; }
+.hc-chart__col { display: grid; grid-template-rows: auto 1fr auto; align-items: end; justify-items: center; block-size: 100%; min-inline-size: 0; }
+.hc-chart__bar { display: flex; flex-direction: column-reverse; inline-size: 100%; max-inline-size: 2.25rem; min-block-size: 2px; border-radius: 5px 5px 0 0; overflow: hidden; background: var(--theme-elevation-100); align-self: end; }
+.hc-chart__bar i { display: block; min-block-size: 2px; }
+.hc-chart [data-k='0'] { background: var(--hc-chart-1); }
+.hc-chart [data-k='1'] { background: var(--hc-chart-2); }
+.hc-chart [data-k='2'] { background: var(--hc-chart-3); }
+.hc-chart__v { font-size: 0.72rem; font-weight: 700; color: var(--theme-elevation-800); line-height: 1.4; }
+.hc-chart__m { font-size: 0.72rem; color: var(--theme-elevation-500); line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: clip; max-inline-size: 100%; }
+@media (prefers-reduced-motion: no-preference) { .hc-chart__bar { animation: hc-grow 0.6s ease-out both; transform-origin: bottom; } }
+@keyframes hc-grow { from { transform: scaleY(0); } }
+.hc-chart figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem 1rem; margin-block-start: 0.5rem; font-size: 0.85rem; color: var(--theme-elevation-500); }
+.hc-chart__legend { display: inline-flex; flex-wrap: wrap; gap: 0.75rem; }
+.hc-chart__legend i { display: inline-block; inline-size: 0.7rem; block-size: 0.7rem; border-radius: 3px; margin-inline-end: 0.3rem; vertical-align: -1px; }
