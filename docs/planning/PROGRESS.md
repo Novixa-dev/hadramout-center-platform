@@ -8,6 +8,7 @@
 [Plan and tracker](PLAN_2026-12-11.md) · [meeting traceability (ar)](../client/08-meeting-2026-11-28-traceability-ar.md) · [old database](../migration/LEGACY_DATABASE_MIGRATION.md) · [server and launch plan (ar)](../05-deploy/04-production-launch-ar.md)
 
 - **State:** engineering is ready for launch. Waiting on: the server decision, approved wording, the staff workshop. CHANGELOG 5.22.0 lists what changed.
+- **Live (2026-12-11, `763439f`):** CI, CodeQL, Deploy and Live check green; `e2e.mjs` 74/74 against staging. `cutover-check` run from a slow connection reports `status undefined` for addresses that answer 200 (its requests time out): trust the GitHub Live check.
 - **The old site is still edited** (news 10340, 10341, 10344 are newer than the export): repeat `npm run legacy:db` on a fresh export before the cutover.
 - **Upload size has four gates:** Next's proxy (10 MB; staff uploads skip it, `src/proxy.ts` matcher), Payload's file (20 MB) and request (50 MB) limits (`payload.config.ts`), nginx/Caddy (`deploy/`). All are 100 MB now, which is also Cloudflare's ceiling.
 - **On the server, once:** run `server-setup.sh` so nginx accepts 100 MB uploads (`deploy.sh` prints a reminder), then `npm run import:images` (now also fetches the 1.26 GB of PDFs).
