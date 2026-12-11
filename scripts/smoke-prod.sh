@@ -135,8 +135,8 @@ case "$draft" in *smoke-secret-draft*) echo "FAIL ?preview=1 shows a draft to a 
 prod_headers=$(curl -s -D - -o /dev/null "http://127.0.0.1:$PORT/ar" | tr -d '\r')
 case "$prod_headers" in *[Xx]-[Rr]obots-[Tt]ag:*) echo "FAIL production sends X-Robots-Tag"; fail=1;; *) echo "ok   production has no X-Robots-Tag";; esac
 prod_home=$(curl -s "http://127.0.0.1:$PORT/ar")
-case "$prod_home" in *'class="staging-bar"'*) echo "FAIL production shows the preview banner"; fail=1;; *) echo "ok   production has no preview banner";; esac
-case "$(curl -s "http://127.0.0.1:$PORT/ar/nope")" in *'class="staging-bar"'*) echo "FAIL preview banner frozen into the 404 page"; fail=1;; *) echo "ok   404 page has no preview banner";; esac
+case "$prod_home" in *'data-site-notice="preview"'*) echo "FAIL production shows the preview banner"; fail=1;; *) echo "ok   production has no preview banner";; esac
+case "$(curl -s "http://127.0.0.1:$PORT/ar/nope")" in *'data-site-notice="preview"'*) echo "FAIL preview banner frozen into the 404 page"; fail=1;; *) echo "ok   404 page has no preview banner";; esac
 case "$prod_home" in *'name="robots" content="index, follow'*) echo "ok   production pages are indexable";; *) echo "FAIL production meta robots"; fail=1;; esac
 case "$(curl -s "http://127.0.0.1:$PORT/robots.txt")" in *"Sitemap: http://localhost:$PORT/sitemap.xml"*) echo "ok   production robots.txt advertises the sitemap";; *) echo "FAIL production robots.txt"; fail=1;; esac
 
@@ -157,7 +157,7 @@ if wait_healthy "$STAGING_PORT"; then
   # a dynamically rendered page: the home page is cached on disk per build directory and both test servers share it
   staging_home=$(curl -s "$S/ar/articles")
   case "$staging_home" in *'name="robots" content="noindex, nofollow'*) echo "ok   staging meta robots noindex";; *) echo "FAIL staging meta robots"; fail=1;; esac
-  case "$staging_home" in *'class="staging-bar"'*) echo "ok   staging shows the preview banner";; *) echo "FAIL staging banner missing"; fail=1;; esac
+  case "$staging_home" in *'data-site-notice='*) echo "ok   staging shows the preview banner";; *) echo "FAIL staging banner missing"; fail=1;; esac
   for page in about privacy terms; do
     case "$(curl -s "$S/ar/$page")" in *data-review-notice*) echo "ok   staging marks /ar/$page as awaiting approval";; *) echo "FAIL staging notice missing on /ar/$page"; fail=1;; esac
   done

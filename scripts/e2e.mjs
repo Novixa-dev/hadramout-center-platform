@@ -78,7 +78,7 @@ await journey('defaults and theme', async (page) => {
   await go(page, '/ar');
   check((await html(page, 'data-theme')) === 'dark', 'dark theme is the default');
   check((await html(page, 'lang')) === 'ar' && (await html(page, 'dir')) === 'rtl', 'Arabic, right-to-left');
-  const banner = await page.$('.staging-bar');
+  const banner = await page.$(expect === 'staging' ? '[data-site-notice]' : '[data-site-notice="preview"]');
   check(expect === 'staging' ? Boolean(banner) : !banner, `preview banner ${expect === 'staging' ? 'shown' : 'absent'}`);
   const toggle = 'header button[aria-pressed]';
   await page.click(toggle);
@@ -214,7 +214,7 @@ await journey('language switch', async (page) => {
   await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle2' }), page.click('.lang-panel a[hreflang="en"]')]);
   check(new URL(page.url()).pathname.startsWith('/en'), 'choosing English opens /en', page.url());
   check((await html(page, 'dir')) === 'ltr' && String(await html(page, 'lang')).startsWith('en'), 'English is left-to-right');
-  if (expect === 'staging') check((await page.$eval('.staging-bar', (e) => e.textContent)).includes('Preview version'), 'the preview banner is translated');
+  if (expect === 'staging') check(/Preview version|Official launch/.test(await page.$eval('[data-site-notice]', (e) => e.textContent)), 'the preview banner is translated');
   await page.goto(base + '/', { waitUntil: 'networkidle2' });
   check(new URL(page.url()).pathname.startsWith('/en'), 'the language choice is remembered for the bare address', page.url());
 });
