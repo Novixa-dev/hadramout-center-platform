@@ -185,7 +185,7 @@ if [ "${RUN_E2E:-0}" = 1 ]; then
   (cd "$ROOT" && node scripts/site-sweep.mjs "http://localhost:$PORT" --sample 60 --links 120 --expect production | tail -14) || fail=1
   # admin journeys with every staff role; they write (and then delete) a news item and two accounts, so only on this throwaway copy
   if [ -n "${ADMIN_EMAIL:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
-    (cd "$ROOT" && node scripts/admin-e2e.mjs "http://localhost:$PORT" | tail -14) || fail=1
+    (cd "$ROOT" && node scripts/admin-e2e.mjs "http://localhost:$PORT" | tail -16) || fail=1
   else
     echo "skip admin-e2e (set ADMIN_EMAIL and ADMIN_PASSWORD of the seeded admin)"
   fi

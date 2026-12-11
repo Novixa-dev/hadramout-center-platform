@@ -59,7 +59,8 @@ function check(cond, name, detail = '') {
   results.push({ journey: current, ok: Boolean(cond), name, detail: cond ? '' : String(detail) });
   if (!cond) console.log(`  ✗ ${name}${detail ? ` — ${detail}` : ''}`);
   // GitHub annotation: the failure and its detail in the run summary (readable without log access)
-  if (!cond && process.env.GITHUB_ACTIONS) console.log(`::error title=admin-e2e::${`${current}: ${name} — ${detail}`.replace(/%/g, '%25').replace(/\r?\n/g, '%0A')}`);
+  // on stderr: smoke-prod.sh keeps only the tail of stdout
+  if (!cond && process.env.GITHUB_ACTIONS) console.error(`::error title=admin-e2e::${`${current}: ${name} — ${detail}`.replace(/%/g, '%25').replace(/\r?\n/g, '%0A')}`);
 }
 
 // ── REST helpers (cookie sessions, the same API the admin uses) ──────────────────────────────────────────
