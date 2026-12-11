@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.22.0] - 2026-12-11
+### The old database, the meeting of 2026-11-28, a phone-first dashboard
+- **Old database:** `npm run legacy:db -- <dump.sql>` compares the Center's D1 export with the platform by id (1,454 shared items, 0 conflicts) and regenerates the migration's data. Migration `20261211_150000_legacy_database`: 7 missing items, 5 conference pages, 959 real publication dates (most articles showed «2023», the month their covers were uploaded), the missing video link. Guide: `docs/migration/LEGACY_DATABASE_MIGRATION.md`.
+- **PDF upload** for books and issues (`pdfFile`; fills `pdf`). Uploads up to 100 MB: the field alone would have failed for most issues, because four separate limits cut them (Next's proxy at 10 MB, Payload at 20 MB a file and 50 MB a request, nginx/Caddy at 25 MB). Staff uploads skip the proxy (`src/proxy.ts`); verified with a 65 MB file from upload to the issue's page. Container memory cap 1 → 2 GB (`APP_MEM_LIMIT`).
+- **Videos:** any YouTube link is accepted and stored as its id; anything else is refused with an explanation. A link to another platform shows as a button (`embedUrl` was never shown).
+- **Audio:** `.mpeg` sound (recognised by its bytes), `.m4a`, `.aac`, `.flac` and Opus recordings are accepted.
+- **News:** categories (with a filter) and people mentioned, listed under the item and on each person's page.
+- **Home page:** the Ameed Al-Wafa forum with its newest recorded meeting. «Add to calendar» only on what is still to come, and on announcements. Dates in the admin are written with the month's name.
+- **Dashboard:** phone first; create grid, a card per section with its count, drafts and last addition, one list of what waits. Payload's card list is gone (every section appeared three times). 3,901 → 2,624 px long on a phone. A bottom bar on phones on every admin page. The sidebar is grouped by kind of work (`src/admin/sections.ts`, one tested list).
+- **Old files:** second source host (`media.hadramout.center`), streamed from disk with byte ranges instead of read into memory, and the five PDFs whose names carry direction marks now open.
+- **Dependencies:** Payload 3.94.2, tiptap 3.35, SDK 1.14; `cross-spawn` (critical), `dompurify` and `ws` (high) advisories closed.
+
 ## [5.21.0] - 2026-11-20
 ### Forms, sign-in and sign-out, events in search
 - **Show/hide password** on every password field: the member sign-in, sign-up, change-password and delete-account forms (`PasswordInput`), and every Payload password field in the admin, sign-in included (`PasswordReveal`, an admin provider that attaches to Payload's own markup). A real toggle: `aria-pressed`, named for what it does next, focus and caret stay in the field, and the button sits at the end of the left-to-right value.
