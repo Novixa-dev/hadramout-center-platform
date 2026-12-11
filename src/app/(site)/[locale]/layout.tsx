@@ -92,7 +92,16 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         <LaunchBar
           {...launchWindow()}
           initialNow={Date.now()}
-          labels={{ soon: ctx.t('launch.soon'), running: ctx.t('launch.running'), left: ctx.t('launch.left'), days: ctx.t('launch.days') }}
+          locale={ctx.lang.tag}
+          labels={{
+            soon: ctx.t('launch.soon'),
+            soonDetail: ctx.t('launch.soonDetail'),
+            running: ctx.t('launch.running'),
+            runningDetail: ctx.t('launch.runningDetail'),
+            short: ctx.t('launch.short'),
+            left: ctx.t('launch.left'),
+            days: { one: ctx.t('launch.dayOne'), two: ctx.t('launch.dayTwo'), few: ctx.t('launch.dayFew'), many: ctx.t('launch.dayMany') },
+          }}
           fallback={isProductionSite() ? null : ctx.t('staging.banner')}
         />
         {announcements[0] ? (

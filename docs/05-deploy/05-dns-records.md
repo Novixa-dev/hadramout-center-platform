@@ -45,3 +45,11 @@ Plus, in both cases, a DMARC record if the Center has none (none was found):
 3. Apex `A`/`AAAA` and `www` to the server; `SITE_URL=https://hadramout.center`, `SITE_ENV=production`, recreate the container.
 4. `node scripts/cutover-check.mjs https://hadramout.center --expect production`; submit the sitemap in Search Console.
 5. Rollback at any moment: point the apex back to the old target (minutes, Cloudflare proxied records change at once).
+
+## The platform book (docs)
+
+The book is a static site built from `docs-site/` (`npm run docs:build` → `public/docs`, HTML + PDF in Arabic and English) and
+served by the app at `/docs/` (e.g. https://hadramout-center.novixa.dev/docs/ar/index.html). For `docs.hadramout.center`,
+the nginx block for that name proxies to the same container and rewrites `/` to `/docs/` — no second server or deploy.
+Kept inside the same site rather than a separate one because it then ships with every release (always matching the
+platform), needs no extra hosting, and is still reachable at its own sub-domain.

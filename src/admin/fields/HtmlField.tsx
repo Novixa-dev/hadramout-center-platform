@@ -244,7 +244,7 @@ export const HtmlField: TextareaFieldClientComponent = ({ path: pathFromProps, f
             </div>
             {feedback && (
               <div className="hc-ed__feedback" role="status">
-                ✨ {feedback}
+                {feedback}
               </div>
             )}
           </div>

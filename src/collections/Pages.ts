@@ -49,7 +49,7 @@ export const Pages: CollectionConfig = {
             {
               name: 'aiEditorialBar',
               type: 'ui',
-              label: L('أدوات المساعد التحريري والذكاء الاصطناعي', 'Editorial AI & Smart Assistant Tools'),
+              label: L('أدوات التحرير', 'Editing tools'),
               admin: {
                 components: { Field: '/admin/fields/AiEditorialBar#AiEditorialBar' },
               },

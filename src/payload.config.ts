@@ -29,6 +29,7 @@ import { DEFAULT_LOCALE, PAYLOAD_LOCALES } from './i18n/locales.ts';
 import { migrations } from './migrations/index.ts';
 import { ADMIN_TRANSLATIONS } from './admin/i18n.ts';
 import { withStatusCells } from './collections/status-cells.ts';
+import { withBackupBeforeChange } from './collections/backup-hook.ts';
 import { withAdminGroups } from './collections/admin-groups.ts';
 
 const filename = fileURLToPath(import.meta.url);
@@ -59,12 +60,13 @@ export default buildConfig({
         // replaces Payload's own card list, which repeated every section the sidebar and the dashboard already show
         dashboard: { Component: '/admin/EditorialDashboard#EditorialDashboard' },
         forgot: { Component: '/admin/ForgotPassword#ForgotPassword', path: '/forgot' },
+        backups: { Component: '/admin/BackupsView#BackupsView', path: '/backups' },
       },
     },
   },
   i18n: { supportedLanguages: { ar, en }, fallbackLanguage: 'ar', translations: ADMIN_TRANSLATIONS },
   localization: { locales: PAYLOAD_LOCALES, defaultLocale: DEFAULT_LOCALE, fallback: true },
-  collections: withStatusCells(withAdminGroups([News, Articles, Books, Magazines, Events, ForumEvents, Videos, Encyclopedia, Audio, Announcements, Promotions, Partners, Testimonials, Authors, Categories, Pages, Timeline, Media, Glossary, Reviews, Messages, Subscribers, Orders, Pledges, Receipts, Volunteers, Members, TranslationUsage, Users])),
+  collections: withBackupBeforeChange(withStatusCells(withAdminGroups([News, Articles, Books, Magazines, Events, ForumEvents, Videos, Encyclopedia, Audio, Announcements, Promotions, Partners, Testimonials, Authors, Categories, Pages, Timeline, Media, Glossary, Reviews, Messages, Subscribers, Orders, Pledges, Receipts, Volunteers, Members, TranslationUsage, Users]))),
   globals: [Site],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

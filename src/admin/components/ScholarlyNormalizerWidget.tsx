@@ -37,7 +37,7 @@ export const ScholarlyNormalizerWidget: React.FC<Props> = ({ lang }) => {
     <div className="hc-normalizer-widget">
       <div className="hc-normalizer-widget__header">
         <div className="hc-normalizer-widget__title-group">
-          <span className="hc-normalizer-widget__icon"><Icon name="sparkle" /></span>
+          <span className="hc-normalizer-widget__icon"><Icon name="check" /></span>
           <h2 id="hc-dash-normalizer" className="hc-normalizer-widget__title">{t.scholarlyAssistTitle}</h2>
         </div>
         <p className="hc-normalizer-widget__desc">{t.scholarlyAssistDesc}</p>

@@ -1,5 +1,15 @@
 # Changelog
 
+## [5.23.0] - 2026-12-11
+### Launch night: countdown, backups from the dashboard, the platform book
+- **Launch bar:** «official launch soon/in progress» with a live countdown to Monday 14 December 06:00 (Mukalla time); decided again in the browser, falls back to the preview notice after the window (`LAUNCH_START` / `LAUNCH_READY`). Phones get a short line. Checks look for `data-site-notice`.
+- **Backups from the dashboard** (Settings → Backups, admins): retention (default 10 days, newest 3 always kept), a database snapshot before staff edits, uploads and deletions (at most one per window, default an hour), «back up now», and the list of database snapshots and the server's full archives (mounted read-only). The server script reads the same retention (`deploy/scripts/backup.sh`). `src/lib/backups.ts`, `src/collections/backup-hook.ts`, `/api/hc/backups` (admins, same origin).
+- **Dashboard:** «Waiting for the Center's review» (`src/admin/center-review.ts`), a link to backups; staff tools no longer branded with sparkles.
+- **The platform book:** `docs-site/` → `public/docs` (Arabic and English, chapters, search, light/dark, full book, PDF); served at `/docs/`, ready for `docs.hadramout.center`. `npm run docs:build`.
+- **Novixa page** rewritten from Novixa's public site (Arabic and English), facts only.
+- **Deploy:** the app container gets `cpus: 2` (`APP_CPUS`); nginx upload limit 100 MB applied on the server.
+- **Launch-week promotions:** `scripts/demo-promotions.mjs` (every format, page, device and time window; `--remove`).
+
 ## [5.22.0] - 2026-12-11
 ### The old database, the meeting of 2026-11-28, a phone-first dashboard
 - **Old database:** `npm run legacy:db -- <dump.sql>` compares the Center's D1 export with the platform by id (1,454 shared items, 0 conflicts) and regenerates the migration's data. Migration `20261211_150000_legacy_database`: 7 missing items, 5 conference pages, 959 real publication dates (most articles showed «2023», the month their covers were uploaded), the missing video link. Guide: `docs/migration/LEGACY_DATABASE_MIGRATION.md`.

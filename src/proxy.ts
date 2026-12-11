@@ -56,6 +56,9 @@ function route(req: NextRequest): NextResponse {
     headers.set('accept-language', 'ar');
     return NextResponse.next({ request: { headers } });
   }
+  // the platform book (public/docs, built by docs-site/build.mjs): folder addresses open their index page
+  const book = /^\/docs(?:\/(ar|en))?\/?$/.exec(pathname);
+  if (book) return NextResponse.redirect(new URL(book[1] ? `/docs/${book[1]}/index.html` : '/docs/index.html', req.url), 308);
   if (SKIP.test(pathname) || /\.[a-z0-9]{2,5}$/i.test(pathname)) return NextResponse.next();
 
   const first = pathname.split('/')[1] ?? '';

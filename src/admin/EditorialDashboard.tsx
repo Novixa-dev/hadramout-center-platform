@@ -8,6 +8,7 @@ import { queueByKey, queueHref } from './queues.ts';
 import { since } from './since.ts';
 import { CARD_SECTIONS, CREATE_ORDER, GROUPS, SECTIONS, sectionBySlug, type Section } from './sections.ts';
 import { waitingCounts } from '../lib/waiting.ts';
+import { CENTER_REVIEW } from './center-review.ts';
 
 /**
  * The admin home (Payload's `views.dashboard`). Designed for a phone first, in the order of the work:
@@ -135,6 +136,31 @@ export async function EditorialDashboard({ payload, user, i18n, visibleEntities 
         </section>
 
         {staff ? (
+          <section aria-labelledby="hc-review" className="hc-sec">
+            <details className="hc-review">
+              <summary>
+                <h2 id="hc-review" className="hc-sec__title">{t.centerReview} <span className="hc-review__n">{nf.format(CENTER_REVIEW.length)}</span></h2>
+              </summary>
+              <p className="hc-row__hint">{t.centerReviewLead}</p>
+              <ul className="hc-rows" role="list">
+                {CENTER_REVIEW.map((item, i) => (
+                  <li key={item.key}>
+                    <a href={item.href} className="hc-row hc-row--quiet" data-review={item.key} {...(item.href.startsWith('/admin') ? {} : { target: '_blank', rel: 'noopener' })}>
+                      <span className="hc-tile">{nf.format(i + 1)}</span>
+                      <span className="hc-row__text">
+                        <span className="hc-row__title">{item.label[lang]}</span>
+                        <span className="hc-row__hint">{item.hint[lang]}</span>
+                      </span>
+                      <span className="hc-row__go"><Icon name="chevron" /></span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </section>
+        ) : null}
+
+        {staff ? (
           <section aria-labelledby="hc-create" className="hc-sec">
             {head('hc-create', t.quickActions)}
             <ul className="hc-launch" role="list">
@@ -198,6 +224,7 @@ export async function EditorialDashboard({ payload, user, i18n, visibleEntities 
               {SECTIONS.filter((s) => (s.group === 'site' || s.group === 'requests') && visible(s)).map(chip)}
               {staff ? <li><a className="hc-chip" href="/admin/globals/site"><Icon name="settings" /><span>{t.settings}</span></a></li> : null}
               {role === 'admin' ? SECTIONS.filter((s) => s.slug === 'users').map(chip) : null}
+              {role === 'admin' ? <li><a className="hc-chip" href="/admin/backups"><Icon name="clock" /><span>{t.backups}</span></a></li> : null}
               <li><a className="hc-chip" href="/admin/account"><Icon name="user" /><span>{t.profile}</span></a></li>
               <li><a className="hc-chip" href={GUIDE_URL} target="_blank" rel="noopener"><Icon name="book" /><span>{t.guide}</span><span className="hc-sr"> {t.newWindow}</span></a></li>
             </ul>
@@ -206,7 +233,7 @@ export async function EditorialDashboard({ payload, user, i18n, visibleEntities 
           <section aria-labelledby="hc-tools" className="hc-sec">
             {head('hc-tools', t.tools)}
             <details className="hc-tool">
-              <summary><Icon name="sparkle" /><span>{t.scholarlyAssistTitle}</span></summary>
+              <summary><Icon name="check" /><span>{t.scholarlyAssistTitle}</span></summary>
               <ScholarlyNormalizerWidget lang={lang} />
             </details>
             {usage !== null ? (

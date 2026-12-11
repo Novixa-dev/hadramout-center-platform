@@ -16,6 +16,7 @@ import { NavHomeLink as NavHomeLink_eba37e4e0bd74a9c5501b29dc90ccb67 } from '../
 import { PasswordReveal as PasswordReveal_6b514c4e29640c9c08ef3987e168800b } from '../../../admin/components/PasswordReveal'
 import { EditorialDashboard as EditorialDashboard_15751f34f7a88e71e022021a5881c9e4 } from '../../../admin/EditorialDashboard'
 import { ForgotPassword as ForgotPassword_dce4cd58119646aa41678ee28b27d116 } from '../../../admin/ForgotPassword'
+import { BackupsView as BackupsView_869c668f316d880046e68735c03302f2 } from '../../../admin/BackupsView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -38,5 +39,6 @@ export const importMap = {
   "/admin/components/PasswordReveal#PasswordReveal": PasswordReveal_6b514c4e29640c9c08ef3987e168800b,
   "/admin/EditorialDashboard#EditorialDashboard": EditorialDashboard_15751f34f7a88e71e022021a5881c9e4,
   "/admin/ForgotPassword#ForgotPassword": ForgotPassword_dce4cd58119646aa41678ee28b27d116,
+  "/admin/BackupsView#BackupsView": BackupsView_869c668f316d880046e68735c03302f2,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

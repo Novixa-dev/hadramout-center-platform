@@ -39,7 +39,7 @@ export const SECTIONS: readonly Section[] = [
   { slug: 'events', group: 'media', icon: 'calendar', label: { ar: 'المؤتمرات والندوات', en: 'Conferences & seminars' }, one: { ar: 'فعالية', en: 'Event' }, date: 'eventDate' },
   { slug: 'forum-events', group: 'media', icon: 'users', label: { ar: 'منتدى عميد الوفاء', en: 'Forum' }, one: { ar: 'لقاء منتدى', en: 'Forum meeting' }, date: 'eventDate' },
   { slug: 'announcements', group: 'media', icon: 'announcement', label: { ar: 'الإعلانات الرسمية', en: 'Announcements' }, one: { ar: 'إعلان', en: 'Announcement' }, date: 'publishedAt' },
-  { slug: 'promotions', group: 'media', icon: 'sparkle', label: { ar: 'الإعلانات الترويجية', en: 'Promotions' }, one: { ar: 'إعلان ترويجي', en: 'Promotion' } },
+  { slug: 'promotions', group: 'media', icon: 'tag', label: { ar: 'الإعلانات الترويجية', en: 'Promotions' }, one: { ar: 'إعلان ترويجي', en: 'Promotion' } },
   { slug: 'videos', group: 'media', icon: 'video', label: { ar: 'المرئيات', en: 'Videos' }, one: { ar: 'فيديو', en: 'Video' }, date: 'publishedAt' },
   { slug: 'audio', group: 'media', icon: 'audio', label: { ar: 'الصوتيات والبودكاست', en: 'Audio & podcasts' }, one: { ar: 'تسجيل صوتي', en: 'Recording' }, date: 'publishedAt' },
   { slug: 'pages', group: 'site', icon: 'page', label: { ar: 'الصفحات', en: 'Pages' }, one: { ar: 'صفحة', en: 'Page' } },

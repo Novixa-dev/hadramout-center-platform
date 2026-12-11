@@ -9,11 +9,14 @@ services:
     env_file: .env
     environment:
       NODE_ENV: production
+      HOST_BACKUP_DIR: /host-backups
     volumes:
       - hc_data:/data
+      - ./backups:/host-backups:ro   # listed read-only in the dashboard (Settings → Backups)
     networks:
       - edge
     mem_limit: ${APP_MEM_LIMIT:-2g}   # measured peak 0.8 GB; a 65 MB PDF upload is held in memory while it is checked
+    cpus: ${APP_CPUS:-2}              # the share of the shared VPS reserved for the site (2 cores now, 4 later)
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/hc/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s

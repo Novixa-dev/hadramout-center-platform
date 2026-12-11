@@ -57,6 +57,9 @@
   .launch-bar--running .launch-bar__dot { animation: launch-pulse 1.6s ease-in-out infinite; }
   .launch-bar__timer { display: inline-flex; align-items: baseline; gap: 0.35rem; padding: 0.05rem 0.6rem; border-radius: 999px; background: rgb(43 32 8 / 0.12); white-space: nowrap; }
   .launch-bar__timer time { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .launch-bar__days { font-weight: 700; }
+  .launch-bar__short { display: none; }
+  @media (max-width: 40rem) { .launch-bar__detail { display: none; } .launch-bar__short { display: inline; } }
   @keyframes launch-pulse { 50% { opacity: 0.25; } }
   @media (prefers-reduced-motion: reduce) { .launch-bar--running .launch-bar__dot { animation: none; } }
 
