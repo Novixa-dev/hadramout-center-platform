@@ -49,7 +49,8 @@ const day = (iso: string | null): string | null => (iso ? iso.slice(0, 10) : nul
 
 export function readLegacyDump(sql: string): LegacyDatabase {
   const db = new DatabaseSync(':memory:');
-  db.exec(sql);
+  // newer `wrangler d1 export` files declare SQLite's own sequence table, which SQLite refuses to create (it makes it by itself)
+  db.exec(sql.replace(/^CREATE TABLE IF NOT EXISTS "?sqlite_sequence"?\s*\([^)]*\);$/gim, ''));
   type R = Record<string, string | number | null>;
   const all = (q: string) => db.prepare(q).all() as R[];
   const out: LegacyDatabase = { entries: new Map(), pages: [], people: new Map(), media: new Map(), pdfs: { count: 0, bytes: 0 }, files: { count: 0, bytes: 0 }, lastChange: '' };

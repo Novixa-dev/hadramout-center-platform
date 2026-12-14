@@ -11,6 +11,8 @@ import { ADDED_PAGES, ADDED_POSTS, FORUM_DATES, ISSUE_DATES, LOOSE_ARTICLE_DATES
  */
 export interface LegacyDbReport {
   posts: number;
+  /** items staff had already typed in by hand: given their old id, not added again */
+  linked: number;
   pages: number;
   dates: number;
   videos: number;
@@ -21,16 +23,24 @@ const touched = async (db: RawDb): Promise<number> => Number((await one(db, sql`
 /** rows an editor has not touched */
 const UNTOUCHED = sql.raw("source = 'legacy' AND COALESCE(edited, 0) = 0");
 
-async function addPost(db: RawDb, p: (typeof ADDED_POSTS)[number], now: string): Promise<boolean> {
+async function addPost(db: RawDb, p: (typeof ADDED_POSTS)[number], now: string): Promise<'added' | 'linked' | false> {
   if (p.type !== 'news' && p.type !== 'article') return false; // the only types the export adds
   const table = sql.raw(p.type === 'news' ? 'news' : 'articles');
   const locales = sql.raw(p.type === 'news' ? 'news_locales' : 'articles_locales');
   if (await one(db, sql`SELECT id FROM ${table} WHERE legacy_id = ${p.id}`)) return false;
+  // staff sometimes typed an old-site item in by hand while both sites were edited: give that copy the old id (its old link then
+  // leads to it) instead of adding a second one. Its text stays the editor's.
+  const twin = await one(db, sql`SELECT t.id FROM ${table} t JOIN ${locales} l ON l._parent_id = t.id AND l._locale = 'ar'
+    WHERE t.legacy_id IS NULL AND trim(l.title) = ${p.title.trim()} ORDER BY t.id LIMIT 1`);
+  if (twin) {
+    await db.run(sql`UPDATE ${table} SET legacy_id = ${p.id}, legacy_url = ${p.legacyUrl} WHERE id = ${Number(twin.id)}` as never);
+    return 'linked';
+  }
   await db.run(sql`INSERT INTO ${table} (status, published_at, date_precision, legacy_id, legacy_url, source, cover_url, updated_at, created_at)
     VALUES ('published', ${p.publishedAt}, ${p.datePrecision}, ${p.id}, ${p.legacyUrl}, 'legacy', ${p.cover}, ${now}, ${now})` as never);
   const id = Number((await one(db, sql`SELECT id FROM ${table} WHERE legacy_id = ${p.id}`))?.id);
   await db.run(sql`INSERT INTO ${locales} (title, excerpt, body, cover_alt, _locale, _parent_id) VALUES (${p.title}, ${p.excerpt}, ${p.body}, ${p.coverAlt || null}, 'ar', ${id})` as never);
-  if (p.type !== 'article') return true;
+  if (p.type !== 'article') return 'added';
   const category = p.terms[0]?.name;
   if (category) await db.run(sql`UPDATE articles SET category_id = (SELECT c._parent_id FROM categories_locales c WHERE c._locale = 'ar' AND c.name = ${category} LIMIT 1) WHERE id = ${id}` as never);
   const issue = p.data.magazine_id as number | undefined;
@@ -39,16 +49,20 @@ async function addPost(db: RawDb, p: (typeof ADDED_POSTS)[number], now: string):
     const author = await one(db, sql`SELECT id FROM authors WHERE name_key = ${authorKey(name)}`);
     if (author) await db.run(sql`INSERT INTO articles_rels ("order", parent_id, path, authors_id) VALUES (${i + 1}, ${id}, 'authors', ${Number(author.id)})` as never);
   }
-  return true;
+  return 'added';
 }
 
 export async function applyLegacyDb(db: RawDb): Promise<LegacyDbReport> {
-  const report: LegacyDbReport = { posts: 0, pages: 0, dates: 0, videos: 0 };
+  const report: LegacyDbReport = { posts: 0, linked: 0, pages: 0, dates: 0, videos: 0 };
   // an empty database is about to be seeded: the seeder calls this again afterwards
   if (!(await one(db, sql`SELECT id FROM magazines WHERE source = 'legacy' LIMIT 1`))) return report;
   const now = new Date().toISOString();
 
-  for (const p of ADDED_POSTS) if (await addPost(db, p, now)) report.posts++;
+  for (const p of ADDED_POSTS) {
+    const done = await addPost(db, p, now);
+    if (done === 'added') report.posts++;
+    else if (done === 'linked') report.linked++;
+  }
 
   // issues first: the articles in an issue take its date, as they did when that date was only the cover's upload month
   for (const [id, date] of Object.entries(ISSUE_DATES)) {

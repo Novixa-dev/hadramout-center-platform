@@ -15,7 +15,11 @@ INSERT INTO entries VALUES
  (2,'news',NULL,'خبر جديد','published','{"cover":{"media":"2026/11/cd34-new.webp"}}',unistr('<p>\\u0646ص</p><script>x</script>'),'2026-11-03T10:00:00Z','2026-11-03',NULL),
  (3,'news',NULL,'مسودة','draft','{}','','2026-11-03T10:00:00Z','2026-11-04',NULL),
  (4,'articles',NULL,'مقال','published','{"subtitle":"نقد","magazine":{"entry":9},"writer":[{"entry":5}]}','<p>نص</p>','2017-01-01T00:00:00Z','2026-01-01',NULL),
- (5,'people',NULL,'أحمد','published','{}','',NULL,'2026-01-01',NULL);`;
+ (5,'people',NULL,'أحمد','published','{}','',NULL,'2026-01-01',NULL);
+CREATE TABLE d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
+CREATE TABLE IF NOT EXISTS sqlite_sequence(name,seq);
+DELETE FROM sqlite_sequence;
+INSERT INTO sqlite_sequence VALUES('d1_migrations',2);`;
 
 test('an old-site export is read, compared by id, and never leaks accounts', () => {
   const db = readLegacyDump(DUMP);
@@ -42,6 +46,6 @@ test('bodies: files keep the address we serve, links to the old site become our 
 test('the committed data holds public content only', () => {
   const file = readFileSync('src/seed/legacy-db-data.ts', 'utf8');
   assert.doesNotMatch(file, /[\w.]+@gmail\.com|zoom\.us|<script/i);
-  assert.deepEqual([ADDED_POSTS.length, ADDED_PAGES.length, Object.keys(ISSUE_DATES).length], [7, 5, 40]);
+  assert.deepEqual([ADDED_POSTS.length, ADDED_PAGES.length, Object.keys(ISSUE_DATES).length], [34, 5, 40]);
   for (const d of Object.values(ISSUE_DATES)) assert.match(d, /^\d{4}-\d{2}-\d{2}$/);
 });

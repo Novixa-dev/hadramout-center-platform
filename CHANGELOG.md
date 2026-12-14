@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.23.2] - 2026-12-14
+### Old site: second sync (export of 2026-12-13)
+- **23 news items** published on the old site since the last export (10339, 10343, 10345–10365) are added, with their old links redirecting (`src/migrations/20261214_120000_legacy_database_sync.ts`). Nothing on the old site was removed, retitled or rewritten; 10338, 10340, 10341 and 10344 were already here.
+- **No twins:** an item staff had already typed in by hand (10342, same title) gets the old id instead of a second copy; its text stays the editor's (`applyLegacyDb`, `linked` in its report).
+- **Reader:** newer `wrangler d1 export` files declare `sqlite_sequence`, which SQLite refuses to create; `npm run legacy:db` skips that line.
+
 ## [5.23.1] - 2026-12-12
 ### The dashboard on a phone
 - **Sections menu:** on a phone Payload opened it as a screen-wide grid column that squeezed the page to 0 px (in Arabic the menu itself slid off screen, leaving a blank strip). Up to 768 px it is now a drawer over the page from the side of the ☰ button, with a backdrop; Escape, the backdrop and ✕ close it, focus moves in and back, the page behind neither scrolls nor takes focus, the bottom bar steps aside. The backdrop sits inside `.template-default`, which Payload isolates.
