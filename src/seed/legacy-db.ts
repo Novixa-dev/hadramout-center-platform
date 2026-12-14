@@ -39,8 +39,12 @@ async function addPost(db: RawDb, p: (typeof ADDED_POSTS)[number], now: string):
   await db.run(sql`INSERT INTO ${table} (status, published_at, date_precision, legacy_id, legacy_url, source, cover_url, updated_at, created_at)
     VALUES ('published', ${p.publishedAt}, ${p.datePrecision}, ${p.id}, ${p.legacyUrl}, 'legacy', ${p.cover}, ${now}, ${now})` as never);
   const id = Number((await one(db, sql`SELECT id FROM ${table} WHERE legacy_id = ${p.id}`))?.id);
+  if (p.type === 'news') {
+    await db.run(sql`INSERT INTO news_locales (title, excerpt, body, cover_alt, dateline, _locale, _parent_id)
+      VALUES (${p.title}, ${p.excerpt}, ${p.body}, ${p.coverAlt || null}, ${p.fields.dateline ?? null}, 'ar', ${id})` as never);
+    return 'added';
+  }
   await db.run(sql`INSERT INTO ${locales} (title, excerpt, body, cover_alt, _locale, _parent_id) VALUES (${p.title}, ${p.excerpt}, ${p.body}, ${p.coverAlt || null}, 'ar', ${id})` as never);
-  if (p.type !== 'article') return 'added';
   const category = p.terms[0]?.name;
   if (category) await db.run(sql`UPDATE articles SET category_id = (SELECT c._parent_id FROM categories_locales c WHERE c._locale = 'ar' AND c.name = ${category} LIMIT 1) WHERE id = ${id}` as never);
   const issue = p.data.magazine_id as number | undefined;
@@ -50,6 +54,24 @@ async function addPost(db: RawDb, p: (typeof ADDED_POSTS)[number], now: string):
     if (author) await db.run(sql`INSERT INTO articles_rels ("order", parent_id, path, authors_id) VALUES (${i + 1}, ${id}, 'authors', ${Number(author.id)})` as never);
   }
   return 'added';
+}
+
+/**
+ * News added from the export before it split the dateline («المكلا / إعلام المركز») off the body, as the crawl always did, kept it
+ * as the body's first line; two brought over by hand lost it. Gives those rows the field and the body without it, as a fresh seed
+ * has them. Only untouched imported rows without a dateline. Returns their ids.
+ */
+export async function applyLegacyDatelines(db: RawDb): Promise<number[]> {
+  const fixed: number[] = [];
+  for (const p of ADDED_POSTS) {
+    if (p.type !== 'news' || !p.fields.dateline) continue;
+    const row = await one(db, sql`SELECT n.id FROM news n JOIN news_locales l ON l._parent_id = n.id AND l._locale = 'ar'
+      WHERE n.legacy_id = ${p.id} AND n.source = 'legacy' AND COALESCE(n.edited, 0) = 0 AND l.dateline IS NULL`);
+    if (!row) continue;
+    await db.run(sql`UPDATE news_locales SET dateline = ${p.fields.dateline}, body = ${p.body}, excerpt = ${p.excerpt} WHERE _locale = 'ar' AND _parent_id = ${Number(row.id)}` as never);
+    fixed.push(Number(row.id));
+  }
+  return fixed;
 }
 
 export async function applyLegacyDb(db: RawDb): Promise<LegacyDbReport> {

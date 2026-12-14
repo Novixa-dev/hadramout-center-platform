@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { parse } from 'node-html-parser';
-import { cleanLegacyBody, LEGACY_BASE, SECTIONS, type PostType, type SnapshotPost } from './legacy.ts';
+import { cleanLegacyBody, LEGACY_BASE, SECTIONS, takeDateline, type PostType, type SnapshotPost } from './legacy.ts';
 import { excerptFrom, htmlToText, sanitizeBody, sanitizeText } from '../lib/sanitize.ts';
 import { splitAuthors } from '../lib/arabic.ts';
 
@@ -98,7 +98,17 @@ const ref = (v: unknown, key: 'entry' | 'media'): string | number | undefined =>
 
 /** An old entry in the shape the snapshot uses, so it is stored by exactly the same rules. */
 export function toSnapshotPost(e: LegacyEntry, db: LegacyDatabase): SnapshotPost {
-  const body = legacyBody(e.body, db.media);
+  let body = legacyBody(e.body, db.media);
+  const fields: Record<string, string> = {};
+  if (e.type === 'news') {
+    // as the crawl did: an opening «المكلا / إعلام المركز» is the dateline field, not body text
+    const root = parse(body);
+    const dateline = takeDateline(root);
+    if (dateline) {
+      fields.dateline = dateline;
+      body = root.innerHTML.trim();
+    }
+  }
   const cover = ref(e.data.cover, 'media');
   const writers = (Array.isArray(e.data.writer) ? e.data.writer : []).map((w) => db.people.get(Number(ref(w, 'entry')))).filter((n): n is string => Boolean(n));
   const issue = ref(e.data.magazine, 'entry');
@@ -113,7 +123,7 @@ export function toSnapshotPost(e: LegacyEntry, db: LegacyDatabase): SnapshotPost
     coverAlt: cover ? sanitizeText(e.title) : '',
     publishedAt: e.date,
     datePrecision: e.type === 'article' ? 'month' : 'day',
-    fields: {},
+    fields,
     data: issue ? { magazine_id: Number(issue) } : {},
     legacyUrl: `${LEGACY_BASE}/${SECTIONS[e.type]}/${e.id}`,
     authors: writers.flatMap((w) => splitAuthors(w)),

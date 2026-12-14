@@ -48,4 +48,9 @@ test('the committed data holds public content only', () => {
   assert.doesNotMatch(file, /[\w.]+@gmail\.com|zoom\.us|<script/i);
   assert.deepEqual([ADDED_POSTS.length, ADDED_PAGES.length, Object.keys(ISSUE_DATES).length], [34, 5, 40]);
   for (const d of Object.values(ISSUE_DATES)) assert.match(d, /^\d{4}-\d{2}-\d{2}$/);
+  // as the crawl stored news: the opening «المكلا / إعلام المركز» is the dateline field, not the body's first line
+  const news = ADDED_POSTS.find((p) => p.id === 10365);
+  assert.equal(news?.fields.dateline, 'المكلا / إعلام المركز');
+  assert.doesNotMatch(news?.body ?? '', /إعلام المركز/);
+  assert.doesNotMatch(news?.excerpt ?? '', /^المكلا/);
 });

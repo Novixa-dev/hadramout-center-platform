@@ -1,5 +1,9 @@
 # Changelog
 
+## [5.23.3] - 2026-12-14
+### Old site: datelines on imported news
+- News taken from the old database kept «المكلا / إعلام المركز» as the text's first line, where every crawled news item has it as its **dateline**; 10340 and 10344, brought over by hand, had lost it. The importer now splits it off by the crawl's own rule (`takeDateline`), and `20261214_130000_legacy_datelines` fixes the 15 rows already live (untouched imported rows only). Openings like «تريم - إعلام المركز» stay in the text, as on the 4 older items that use them.
+
 ## [5.23.2] - 2026-12-14
 ### Old site: second sync (export of 2026-12-13)
 - **23 news items** published on the old site since the last export (10339, 10343, 10345–10365) are added, with their old links redirecting (`src/migrations/20261214_120000_legacy_database_sync.ts`). Nothing on the old site was removed, retitled or rewritten; 10338, 10340, 10341 and 10344 were already here.

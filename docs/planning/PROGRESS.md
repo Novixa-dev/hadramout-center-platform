@@ -6,6 +6,7 @@
 ## Old site: second sync (2026-12-14, 5.23.2)
 
 - The Center's export of 2026-12-13 (last change 15:38 UTC): `npm run legacy:db` reports 0 removed, 0 retitled, 0 rewritten; only news 10338–10365 are new. The migration `20261214_120000_legacy_database_sync` adds the 23 the site lacked and links the hand-typed copy of 10342 (live #389) to its old id. Tested on a copy in the live state (23 added, 1 linked, rollback and re-apply clean); a fresh seed has 418 news, as the old site does.
+- **Second check (5.23.3):** field-by-field against the export, the new items matched except the dateline: the importer left «المكلا / إعلام المركز» in the text (the crawl puts it in the dateline field) and the hand-imported 10340/10344 had lost it. Fixed for new imports and, by `20261214_130000_legacy_datelines`, for the 15 live rows. Remaining differences are intended: doubled spaces in 2 titles collapsed, and #389 (10342) keeps the editor's own text and photo.
 - **Open, for the Center:** live #388 is a hand-typed copy of 10338 (#393), both published, so that news shows twice; one should be deleted in the dashboard (#388 has no date). The old site is still not frozen: a later export needs one more sync (same two steps: `legacy:db --write`, a migration calling `applyLegacyDb`).
 
 ## Dashboard on a phone (2026-12-12, 5.23.1)
