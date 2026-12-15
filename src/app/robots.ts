@@ -12,7 +12,7 @@ export default function robots(): MetadataRoute.Robots {
   if (!isProductionSite()) return { rules: [{ userAgent: '*', allow: '/' }] };
   const base = loadConfig().siteUrl;
   return {
-    rules: [{ userAgent: '*', allow: ['/', '/og/'], disallow: ['/admin', '/api/', '/*/search', '/*/saved'] }],
+    rules: [{ userAgent: '*', allow: ['/', '/og/'], disallow: ['/admin', '/api/', '/*/search', '/*/saved', '/*/account'] }],
     sitemap: `${base}/sitemap.xml`,
     host: base,
   };
