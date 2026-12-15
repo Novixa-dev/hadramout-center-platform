@@ -1,0 +1,47 @@
+# Isolated Staging stack on the Novixa VPS (/opt/hadramout-center-staging).
+# Shares ONLY the external Docker network `hadramout-center-edge` with Mailcow's nginx.
+# Completely isolated database, media volume (`hc_staging_data`), container name, and secrets.
+# No host ports are published.
+services:
+  app:
+    image: ${APP_IMAGE:-hadramout-center-staging:latest}
+    container_name: hadramout-center-staging-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      SITE_ENV: staging
+      HOST_BACKUP_DIR: /host-backups
+    volumes:
+      - hc_staging_data:/data
+      - ./backups:/host-backups:ro
+    networks:
+      - edge
+    mem_limit: ${APP_MEM_LIMIT:-1g}
+    cpus: ${APP_CPUS:-1}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/hc/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  tools:
+    profiles: ["tools"]
+    image: ${TOOLS_IMAGE:-hadramout-center-staging-tools:latest}
+    user: "1000:1000"
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      SITE_ENV: staging
+      HOME: /tmp
+    volumes:
+      - hc_staging_data:/data
+
+volumes:
+  hc_staging_data:
+
+networks:
+  edge:
+    name: hadramout-center-edge
+    external: true
