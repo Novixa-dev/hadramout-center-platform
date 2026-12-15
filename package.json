@@ -1,6 +1,6 @@
 {
   "name": "hadramout-center-docs",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "Standalone bilingual documentation site (docs.hadramout.center) for the Hadhramout Center Platform.",
@@ -9,7 +9,9 @@
   },
   "scripts": {
     "build": "node docs-site/build.mjs --out dist",
-    "build:pdf": "node docs-site/build.mjs --out dist --pdf"
+    "build:all": "node docs-site/build.mjs --out dist --og --pdf",
+    "verify": "node scripts/verify-dist.mjs dist",
+    "verify:all": "node scripts/verify-dist.mjs dist --with-binaries"
   },
   "dependencies": {
     "marked": "^14.0.0"

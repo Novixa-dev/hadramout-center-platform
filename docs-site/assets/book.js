@@ -121,3 +121,22 @@
     }
   });
 })();
+
+// Copy section anchor link with accessible toast feedback
+(function () {
+  var toast = document.querySelector('.toast');
+  var script = document.querySelector('script[data-copied]');
+  if (!toast || !script || !navigator.clipboard) return;
+  var timer = null;
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a.anchor');
+    if (!a) return;
+    var url = location.origin + location.pathname + a.getAttribute('href');
+    navigator.clipboard.writeText(url).then(function () {
+      toast.textContent = script.dataset.copied || 'Copied';
+      toast.hidden = false;
+      clearTimeout(timer);
+      timer = setTimeout(function () { toast.hidden = true; }, 2200);
+    }).catch(function () {});
+  });
+})();

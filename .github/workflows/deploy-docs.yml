@@ -1,7 +1,8 @@
 name: Deploy Documentation
 
-# Builds the standalone bilingual documentation site (HTML + search + PDFs + sitemap)
-# into a lightweight nginx:1.27-alpine image, ships it over SSH to /opt/hadramout-center-docs,
+# Builds the standalone bilingual documentation site (HTML + search + branded 1200x630 PNG OG cards +
+# A4 PDFs + multilingual sitemap + JSON-LD + llms.txt + webmanifest), verifies every artifact,
+# packages into nginx:1.27-alpine, ships over SSH to /opt/hadramout-center-docs,
 # and updates ONLY hadramout-center-docs-app (internal port 8080).
 on:
   push:
@@ -54,27 +55,13 @@ jobs:
         if: ${{ github.event.inputs.tag == '' }}
         run: npm ci
 
-      - name: Build static documentation site and PDFs
+      - name: Build static documentation, OG cards, and PDFs
         if: ${{ github.event.inputs.tag == '' }}
         run: |
           CHROME="$(command -v google-chrome || command -v chromium-browser || command -v chromium || true)"
-          if [ -n "$CHROME" ]; then
-            CHROME_PATH="$CHROME" npm run build:pdf
-          else
-            npm run build
-          fi
-          test -f dist/index.html
-          test -f dist/ar/index.html
-          test -f dist/en/index.html
-          test -f dist/ar/search.json
-          test -f dist/en/search.json
-          test -f dist/sitemap.xml
-          test -f dist/robots.txt
-          test -f dist/404.html
-          if [ -n "$CHROME" ]; then
-            test -s dist/ar/hadramout-platform-book-ar.pdf
-            test -s dist/en/hadramout-platform-book-en.pdf
-          fi
+          if [ -z "$CHROME" ]; then echo "::error::Chrome not found on runner"; exit 1; fi
+          CHROME_PATH="$CHROME" npm run build:all
+          npm run verify:all
 
       - name: Verify deployment secrets
         env:
@@ -135,7 +122,7 @@ jobs:
           SSH="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes"
           $SSH "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p '${APP_DIR}/scripts'"
           rsync -az -e "$SSH" docker-compose.yml "${DEPLOY_USER}@${DEPLOY_HOST}:${APP_DIR}/docker-compose.yml"
-          rsync -az -e "$SSH" scripts/ "${DEPLOY_USER}@${DEPLOY_HOST}:${APP_DIR}/scripts/"
+          rsync -az -e "$SSH" scripts/deploy-docs.sh "${DEPLOY_USER}@${DEPLOY_HOST}:${APP_DIR}/scripts/deploy-docs.sh"
 
       - name: Deploy docs container
         env:
@@ -145,15 +132,14 @@ jobs:
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "${DEPLOY_USER}@${DEPLOY_HOST}" \
             "cd '${APP_DIR}' && chmod +x scripts/*.sh && ./scripts/deploy-docs.sh '${IMAGE}:${TAG}'"
 
-      - name: Public verification
+      - name: Public verification (HTML, OG cards, PDFs, SEO)
         run: |
           for i in 1 2 3 4 5 6; do
             if curl -fsSL "${SITE_URL}/healthz" | grep -q '^ok$'; then
-              curl -fsSI "${SITE_URL}/ar/index.html" >/dev/null
-              curl -fsSI "${SITE_URL}/en/index.html" >/dev/null
-              curl -fsSI "${SITE_URL}/sitemap.xml" >/dev/null
-              curl -fsSI "${SITE_URL}/robots.txt" >/dev/null
-              echo "Live: ${SITE_URL}"
+              for p in /ar/ /en/ /assets/og-ar.png /assets/og-en.png /ar/hadramout-platform-book-ar.pdf /en/hadramout-platform-book-en.pdf /sitemap.xml /robots.txt /site.webmanifest /llms.txt; do
+                curl -fsSI "${SITE_URL}${p}" >/dev/null || { echo "::error::Missing ${SITE_URL}${p}"; exit 1; }
+              done
+              echo "Live & verified: ${SITE_URL}"
               exit 0
             fi
             echo "Attempt $i failed — retrying..."; sleep 10

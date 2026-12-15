@@ -173,3 +173,21 @@ body.pick main { min-block-size: 100dvh; display: grid; place-content: center; t
   tr, .table { break-inside: avoid; }
   .reveal { opacity: 1 !important; transform: none !important; }
 }
+
+/* Reading-time indicator & copy-anchor toast */
+.read-time { font-weight: 500; opacity: 0.85; }
+.toast {
+  position: fixed;
+  inset-block-end: 1.5rem;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  background: #174438;
+  color: #f7f4ec;
+  border: 1px solid rgba(200, 164, 93, 0.45);
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  z-index: 90;
+}
+[dir="rtl"] .toast { transform: translateX(50%); }
