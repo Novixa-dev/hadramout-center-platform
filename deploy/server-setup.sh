@@ -25,8 +25,10 @@ SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
 MAILCOW_NGINX=$(docker ps --filter label=com.docker.compose.service=nginx-mailcow --format '{{.Names}}' | head -n1)
 [ -n "$MAILCOW_NGINX" ] || { echo "mailcow nginx container not found" >&2; exit 1; }
 
-echo "==> App directory and edge network"
-mkdir -p "$APP_DIR/scripts" "$APP_DIR/backups"
+echo "==> App directories and edge network"
+mkdir -p "$APP_DIR/scripts" "$APP_DIR/backups" \
+  /opt/hadramout-center-staging/scripts /opt/hadramout-center-staging/backups \
+  /opt/hadramout-center-docs/scripts
 docker network inspect "$NETWORK" >/dev/null 2>&1 || docker network create "$NETWORK"
 [ -f "$APP_DIR/.env" ] || echo "NOTE: create $APP_DIR/.env from deploy/.env.production.example before the first deploy"
 echo "==> Join mailcow nginx to $NETWORK"
