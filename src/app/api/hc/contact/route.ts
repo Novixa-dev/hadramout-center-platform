@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getPayloadClient } from '../../../../lib/runtime.ts';
 import { allow, clientKey } from '../../../../lib/ratelimit.ts';
 import { sanitizeText } from '../../../../lib/sanitize.ts';
+import { contactNotifyRecipient } from '../../../../lib/email.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +24,9 @@ export async function POST(req: Request) {
   const body = sanitizeText(b.body ?? '').slice(0, 5000);
   if (!name || !EMAIL.test(email) || body.length < 5) return NextResponse.json({ error: 'invalid' }, { status: 400 });
   const kind = (KINDS as readonly string[]).includes(b.kind ?? '') ? b.kind : 'contact';
+  const subject = sanitizeText(b.subject ?? '').slice(0, 200);
+  const phone = sanitizeText(b.phone ?? '').slice(0, 40);
+  const pageUrl = sanitizeText(b.pageUrl ?? '').slice(0, 300);
   const payload = await getPayloadClient();
   await payload.create({
     collection: 'messages',
@@ -31,13 +35,26 @@ export async function POST(req: Request) {
       kind: kind as never,
       name,
       email,
-      phone: sanitizeText(b.phone ?? '').slice(0, 40),
-      subject: sanitizeText(b.subject ?? '').slice(0, 200),
+      phone,
+      subject,
       body,
-      pageUrl: sanitizeText(b.pageUrl ?? '').slice(0, 300),
+      pageUrl,
       lang: sanitizeText(b.lang ?? '').slice(0, 10),
       ipHash: createHash('sha256').update(clientKey(req)).digest('hex').slice(0, 16),
     },
   });
+  const notifyTo = contactNotifyRecipient();
+  if (notifyTo) {
+    try {
+      await payload.sendEmail({
+        to: notifyTo,
+        replyTo: email,
+        subject: `[مركز حضرموت - ${kind}] ${subject || name}`,
+        text: [`المرسل: ${name} <${email}>`, phone ? `الهاتف: ${phone}` : '', pageUrl ? `الصفحة: ${pageUrl}` : '', '', body].filter(Boolean).join('\n'),
+      });
+    } catch (err) {
+      console.error('[contact] notification email failed (message saved in DB):', err instanceof Error ? err.message : String(err));
+    }
+  }
   return NextResponse.json({ ok: true });
 }

@@ -31,6 +31,7 @@ import { ADMIN_TRANSLATIONS } from './admin/i18n.ts';
 import { withStatusCells } from './collections/status-cells.ts';
 import { withBackupBeforeChange } from './collections/backup-hook.ts';
 import { withAdminGroups } from './collections/admin-groups.ts';
+import { buildEmailAdapter } from './lib/email.ts';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -87,6 +88,7 @@ export default buildConfig({
     deleteJobOnComplete: true,
 
   },
+  email: buildEmailAdapter(),
   sharp,
   // an issue of the magazine is a PDF of up to 65 MB; the proxies (deploy/) and Cloudflare stop at 100 MB. Payload's own ceilings
   // are 20 MB a file and 50 MB a request; src/proxy.ts has the matching exception to Next's 10 MB
