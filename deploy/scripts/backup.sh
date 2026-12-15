@@ -21,10 +21,25 @@ for (const f of ['payload.db','extras.db']) { if(!fs.existsSync('/data/'+f)) con
 # Archive the snapshots plus every data directory that exists (uploads, payment receipts, translation bundles, the mirrored legacy images).
 # legacy-media matters: once the old host goes offline those files cannot be re-fetched. A tar failure must fail the backup.
 docker exec "$APP" sh -c 'cd /data && DIRS=_bk; for d in media receipts i18n legacy-media; do if [ -d "$d" ]; then DIRS="$DIRS $d"; fi; done; tar czf /tmp/bk.tgz $DIRS'
-docker cp "$APP:/tmp/bk.tgz" "$DEST/hadramout-$LABEL-$STAMP.tgz"
+ARCHIVE="$DEST/hadramout-$LABEL-$STAMP.tgz"
+docker cp "$APP:/tmp/bk.tgz" "$ARCHIVE"
 docker exec "$APP" sh -c "rm -rf /data/_bk /tmp/bk.tgz"
 DAYS="$(docker exec "$APP" node -e "try{const p=JSON.parse(require('fs').readFileSync('/data/backups/policy.json','utf8'));process.stdout.write(String(Math.min(90,Math.max(3,Math.round(p.retentionDays)||10))))}catch{process.stdout.write('10')}" 2>/dev/null || echo 10)"
 ls -1t "$DEST"/hadramout-*.tgz | tail -n +4 | while read -r f; do
   if [ -n "$(find "$f" -mtime +"$((DAYS - 1))" -print)" ]; then rm -f "$f"; fi
 done
-echo "✓ $DEST/hadramout-$LABEL-$STAMP.tgz"
+echo "✓ $ARCHIVE"
+
+# Optional off-site replication (configure BACKUP_RCLONE_REMOTE or BACKUP_S3_URI in .env)
+if [ -f .env ]; then
+  RCLONE_REMOTE="$(grep -E '^BACKUP_RCLONE_REMOTE=' .env | cut -d= -f2- || true)"
+  S3_URI="$(grep -E '^BACKUP_S3_URI=' .env | cut -d= -f2- || true)"
+  S3_ENDPOINT="$(grep -E '^BACKUP_S3_ENDPOINT=' .env | cut -d= -f2- || true)"
+  if [ -n "$RCLONE_REMOTE" ] && command -v rclone >/dev/null 2>&1; then
+    rclone copyto "$ARCHIVE" "${RCLONE_REMOTE%/}/$(basename "$ARCHIVE")" && echo "✓ off-site synced via rclone" || echo "! off-site rclone sync failed (local backup preserved)" >&2
+  elif [ -n "$S3_URI" ] && command -v aws >/dev/null 2>&1; then
+    AWS_ARGS=()
+    [ -n "$S3_ENDPOINT" ] && AWS_ARGS+=(--endpoint-url "$S3_ENDPOINT")
+    aws s3 cp "${AWS_ARGS[@]}" "$ARCHIVE" "${S3_URI%/}/$(basename "$ARCHIVE")" && echo "✓ off-site synced via S3" || echo "! off-site S3 sync failed (local backup preserved)" >&2
+  fi
+fi
