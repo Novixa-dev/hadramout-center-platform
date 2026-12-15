@@ -6,6 +6,7 @@ import { absolute, type Ctx } from './ctx.ts';
 import { isProductionSite } from './site-env.ts';
 import { getSite } from './data.ts';
 import { clip, describe, isoOrUndefined, mimeTypeOf, socialTitle, titlePart, twitterHandle, withPage } from './seo-text.ts';
+import { buildSeoKeywords } from './seo-keywords.ts';
 
 /** Languages whose interface is complete enough to be indexed as pages (ar, en + well-covered generated ones). */
 export function uiReadyLangs(): string[] {
@@ -111,9 +112,13 @@ export async function buildMetadata(m: MetaInput): Promise<Metadata> {
     alternateLocale: ready.filter((c) => c !== lang).map((c) => getLanguage(c)?.og ?? c),
     images: ogImages,
   };
+  const keywords = buildSeoKeywords({ lang, path, section: m.section, tags: m.tags });
   return {
     title: m.absoluteTitle ? { absolute: baseTitle } : baseTitle,
     description: description || undefined,
+    keywords,
+    category: m.section ?? (lang === 'ar' ? 'الدراسات التاريخية والتوثيق والنشر' : 'Historical Studies & Digital Archive'),
+    authors: m.authors?.length ? m.authors.map((a) => ({ name: a.name, url: a.url })) : [{ name: site.name, url: absolute(`/${lang}`) }],
     alternates: {
       canonical: noindex && lang !== 'ar' ? url('ar') : self,
       languages,
