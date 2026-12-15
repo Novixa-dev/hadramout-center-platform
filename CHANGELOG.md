@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.23.4] - 2026-12-15
+### hadramout.center ready on the server
+- nginx site blocks for `hadramout.center`, `www`, `docs` and `staging` next to the review address; shared proxy settings in one include; port 80 served too, so the site works under any Cloudflare SSL mode.
+- `deploy/scripts/go-live.sh`: checks the domain reaches this app, switches `SITE_URL`/`SITE_ENV=production`, recreates the container, redirects the review address; `--undo`.
+- Workflows take the public address from the repository variable `SITE_URL`. Runbook: `docs/05-deploy/07-go-live-ar.md`.
+
 ## [5.23.3] - 2026-12-14
 ### Old site: datelines on imported news
 - News taken from the old database kept «المكلا / إعلام المركز» as the text's first line, where every crawled news item has it as its **dateline**; 10340 and 10344, brought over by hand, had lost it. The importer now splits it off by the crawl's own rule (`takeDateline`), and `20261214_130000_legacy_datelines` fixes the 15 rows already live (untouched imported rows only). Openings like «تريم - إعلام المركز» stay in the text, as on the 4 older items that use them.

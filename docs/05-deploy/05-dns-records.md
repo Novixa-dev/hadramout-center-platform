@@ -1,5 +1,7 @@
 # DNS records for the launch on hadramout.center
 
+> **Runbook for the switch (2026-12-15):** [07-go-live-ar.md](07-go-live-ar.md). The server side is ready; `deploy/scripts/go-live.sh` does the rest.
+
 Read on 2026-12-11 from public DNS: the zone is on **Cloudflare** (`fred` / `rose`.ns.cloudflare.com), the apex, `www`,
 `media` and `files` are proxied by Cloudflare (the old site and its R2 files), and **the Center's e-mail is on Google
 Workspace** (MX `aspmx.l.google.com`, SPF includes Google and Microsoft 365).

@@ -1,7 +1,8 @@
 name: Live check
 # Verifies the deployed site from outside: after every successful deploy, once a day, and on demand.
 # Read-only and polite (3 requests in flight). A failure opens (or comments on) one GitHub issue, so a bad deploy is noticed here
-# and not by a visitor. While the site is a staging preview use LIVE_EXPECT=staging; set the repository variable to `production` at launch.
+# and not by a visitor. While the site is a staging preview use LIVE_EXPECT=staging; set the repository variable to `production` at launch,
+# with SITE_URL=https://hadramout.center (deploy/scripts/go-live.sh).
 on:
   # Safe use of workflow_run: the job checks out the default branch only and consumes nothing (code, artifacts, inputs) from the
   # triggering run, which itself only runs for pushes/dispatches on master.
@@ -21,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SITE_URL: https://hadramout-center.novixa.dev
+  SITE_URL: ${{ vars.SITE_URL || 'https://hadramout-center.novixa.dev' }}
   EXPECT: ${{ vars.LIVE_EXPECT || 'staging' }}
 
 jobs:
