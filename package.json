@@ -82,7 +82,7 @@
     "knip": "6.43.0",
     "marked": "^14.0.0",
     "node-html-parser": "9.0.17",
-    "puppeteer-core": "25.16.0",
+    "puppeteer-core": "26.1.0",
     "sass": "1.107.1",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
