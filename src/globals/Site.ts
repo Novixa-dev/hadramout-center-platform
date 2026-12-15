@@ -1,11 +1,12 @@
 import type { GlobalConfig } from 'payload';
 import { isEditorOrAdmin, L, localizedText } from '../collections/shared.ts';
+import { GROUPS } from '../admin/sections.ts';
 import { revalidateSite } from '../hooks/revalidate.ts';
 
 export const Site: GlobalConfig = {
   slug: 'site',
   label: L('إعدادات الموقع', 'Site settings'),
-  admin: { group: L('الإدارة', 'Administration') },
+  admin: { group: GROUPS.admin },
   access: { read: () => true, update: isEditorOrAdmin },
   hooks: {
     afterChange: [

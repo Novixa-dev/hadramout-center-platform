@@ -171,8 +171,7 @@ export const AiEditorialBar: React.FC = () => {
     <div className="hc-ai-bar">
       <div className="hc-ai-bar__header">
         <div className="hc-ai-bar__title">
-          <span className="hc-ai-bar__sparkle">✨</span>
-          <strong>{lang === 'ar' ? 'أدوات الذكاء التحريري والمساعدة الآلية' : 'Editorial AI & Smart Assistant Tools'}</strong>
+          <strong>{lang === 'ar' ? 'أدوات التحرير' : 'Editing tools'}</strong>
         </div>
         {statusMessage && (
           <div className="hc-ai-bar__status" role="status">

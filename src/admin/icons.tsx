@@ -26,6 +26,13 @@ const PATHS = {
   home: 'M4 11l8-7 8 7M6 9.5V20h4.5v-5.5h3V20H18V9.5',
   bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0',
   close: 'M6 6l12 12M18 6L6 18',
+  video: 'M4 6h11v12H4zM15 10.5l5-3v9l-5-3z',
+  magazine: 'M4 5h5v15H4zM9 5h11v15H9zM12.5 9h4M12.5 13h4',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.5 9.5h.01',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  settings: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 6v4M9 14v4',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
 } as const;
 
 export type IconName = keyof typeof PATHS;

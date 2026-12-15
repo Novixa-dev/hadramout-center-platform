@@ -10,7 +10,6 @@ import { CURRENCIES, VOLUNTEER_AREAS, type Currency, type VolunteerArea } from '
 
 const nobody: Access = () => false;
 const noField = () => false;
-const GROUP = L('الأعضاء والطلبات', 'Members & requests');
 const notEditor = ({ user }: { user: unknown }) => (user as { role?: string } | null)?.role !== 'admin';
 const staffOnlyNav = ({ user }: { user: unknown }) => !['admin', 'editor'].includes((user as { role?: string } | null)?.role ?? '');
 
@@ -57,7 +56,6 @@ export const Members: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'email', 'status', 'createdAt'],
-    group: GROUP,
     hidden: notEditor,
     description: L('حسابات القراء. هي منفصلة عن حسابات الموظفين ولا تفتح لوحة التحكم.', 'Reader accounts. Separate from staff accounts; they never open this admin.'),
   },
@@ -118,7 +116,7 @@ export const Members: CollectionConfig = {
 export const Orders: CollectionConfig = {
   slug: 'orders',
   labels: { singular: L('طلب شراء', 'Order'), plural: L('طلبات المتجر', 'Store orders') },
-  admin: { useAsTitle: 'reference', defaultColumns: ['reference', 'name', 'phone', 'status', 'createdAt'], group: GROUP, hidden: staffOnlyNav, description: L('لا دفع إلكتروني: يتواصل الفريق مع صاحب الطلب بالتوفر والسعر وطريقة الدفع والشحن.', 'No online payment: staff contact the customer with availability, price, payment and shipping.') },
+  admin: { useAsTitle: 'reference', defaultColumns: ['reference', 'name', 'phone', 'status', 'createdAt'], hidden: staffOnlyNav, description: L('لا دفع إلكتروني: يتواصل الفريق مع صاحب الطلب بالتوفر والسعر وطريقة الدفع والشحن.', 'No online payment: staff contact the customer with availability, price, payment and shipping.') },
   access: requestAccess,
   defaultSort: '-createdAt',
   fields: [
@@ -165,7 +163,7 @@ export const currencyOptions = CURRENCIES.map((value) => ({ value, label: CURREN
 export const Pledges: CollectionConfig = {
   slug: 'pledges',
   labels: { singular: L('نية تبرع', 'Donation pledge'), plural: L('نوايا التبرع', 'Donation pledges') },
-  admin: { useAsTitle: 'reference', defaultColumns: ['reference', 'name', 'amount', 'currency', 'status', 'createdAt'], group: GROUP, hidden: staffOnlyNav, description: L('تسجيل نية فقط، ولا يُخصم أي مبلغ من الموقع. يؤكد الفريق الاستلام يدويًا.', 'A pledge only: the site never takes money. Staff confirm receipt by hand.') },
+  admin: { useAsTitle: 'reference', defaultColumns: ['reference', 'name', 'amount', 'currency', 'status', 'createdAt'], hidden: staffOnlyNav, description: L('تسجيل نية فقط، ولا يُخصم أي مبلغ من الموقع. يؤكد الفريق الاستلام يدويًا.', 'A pledge only: the site never takes money. Staff confirm receipt by hand.') },
   access: requestAccess,
   defaultSort: '-createdAt',
   fields: [
@@ -204,7 +202,6 @@ export const Receipts: CollectionConfig = {
   admin: {
     useAsTitle: 'reference',
     defaultColumns: ['reference', 'kind', 'amount', 'currency', 'status', 'createdAt'],
-    group: GROUP,
     hidden: staffOnlyNav,
     description: L(
       'صور السندات التي يرفعها أصحاب الطلبات ونوايا التبرع. تحقق من وصول المبلغ فعلًا قبل تغيير حالة الطلب إلى «مدفوع» أو «تم الاستلام»: صورة السند وحدها ليست دليل دفع.',
@@ -283,7 +280,7 @@ const AREA_LABELS: Record<VolunteerArea, Record<string, string>> = {
 export const Volunteers: CollectionConfig = {
   slug: 'volunteers',
   labels: { singular: L('طلب تطوع', 'Volunteer application'), plural: L('طلبات التطوع', 'Volunteer applications') },
-  admin: { useAsTitle: 'reference', defaultColumns: ['reference', 'name', 'city', 'status', 'createdAt'], group: GROUP, hidden: staffOnlyNav },
+  admin: { useAsTitle: 'reference', defaultColumns: ['reference', 'name', 'city', 'status', 'createdAt'], hidden: staffOnlyNav },
   access: requestAccess,
   defaultSort: '-createdAt',
   fields: [

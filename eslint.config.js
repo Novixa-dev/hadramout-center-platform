@@ -3,11 +3,11 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['.claude/**', '.scratch/**', '.next/**', 'src/migrations/**', 'src/payload-types.ts', 'src/app/(payload)/**', 'node_modules/**', '.node_modules.recovery-*/**', '.smoke-data/**', 'public/assets/**', 'public/fonts/**', 'data/**', 'content/**', 'playwright-report/**', 'test-results/**'] },
+  { ignores: ['.claude/**', '.scratch/**', '.next/**', 'src/migrations/**', 'src/payload-types.ts', 'src/app/(payload)/**', 'node_modules/**', '.node_modules.recovery-*/**', '.smoke-data/**', 'public/assets/**', 'public/fonts/**', 'public/docs/**', 'docs-site/assets/**', 'docs-site/dist/**', 'data/**', 'content/**', 'playwright-report/**', 'test-results/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['src/**/*.ts', 'src/**/*.tsx', 'scripts/**/*.ts', 'scripts/**/*.mjs', 'tests/**/*.ts', '*.js'],
+    files: ['src/**/*.ts', 'src/**/*.tsx', 'scripts/**/*.ts', 'scripts/**/*.mjs', 'docs-site/*.mjs', 'tests/**/*.ts', '*.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],

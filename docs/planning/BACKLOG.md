@@ -140,10 +140,8 @@ Severity is the auditor's claim backed by cited evidence; the planned adversaria
 
 | ID | Severity | Title | Note | Source |
 |---|---|---|---|---|
-| DATA-001 | high | Article and magazine "publication dates" are cover-upload months (713 articles show 2023) | real publication dates must come from the Center (issue contents); do not invent | [doc](../architecture/DATA_MODEL_AND_TAXONOMY.md) |
-| LEG-001 | high | All 63 referenced PDFs stay hot-linked to files.hadramout.center | decide where the 63 PDFs are hosted before the legacy host is retired | [doc](../audit/LEGACY_SITE_INVENTORY.md) |
-| LEG-002 | high | Issue and article dates are the legacy upload month, not publication dates; they feed citations and JSON-LD | same as DATA-001 | [doc](../audit/LEGACY_SITE_INVENTORY.md) |
-| MIG-001 | high | PDFs are served from the legacy host and cannot be mirrored locally as-is | same as LEG-001 | [doc](../migration/CONTENT_MIGRATION_PLAN.md) |
+| LEG-001 | high | All 63 referenced PDFs stay hot-linked to files.hadramout.center | decide where the 63 PDFs are hosted before the legacy host is retired; 2026-12-11: `import:images` copies the PDFs to our server (1.26 GB), to run on the production host | [doc](../audit/LEGACY_SITE_INVENTORY.md) |
+| MIG-001 | high | PDFs are served from the legacy host and cannot be mirrored locally as-is | same as LEG-001; 2026-12-11: `import:images` copies the PDFs to our server (1.26 GB), to run on the production host | [doc](../migration/CONTENT_MIGRATION_PLAN.md) |
 | ARCH-002 | medium | Content and list pages are not cached; ISR claim only holds for home and timeline | edge HTML caching needs the owner Cloudflare cache rule + purge token | [doc](../architecture/SYSTEM_ARCHITECTURE.md) |
 | ARCH-015 | medium | Every translation write purges all caches; purge may silently fail in the worker | depends on ARCH-002 cache strategy | [doc](../architecture/SYSTEM_ARCHITECTURE.md) |
 | DATA-003 | medium | Taxonomy is the journal's column list; no place/period/theme facets; history topic holds 4.6% of articles | subject/place/period vocabulary needs editor approval | [doc](../architecture/DATA_MODEL_AND_TAXONOMY.md) |
@@ -155,7 +153,6 @@ Severity is the auditor's claim backed by cited evidence; the planned adversaria
 | MIG-008 | medium | Domain cutover prerequisites are not in place | domain cutover plan, Search Console and change of address need the owner | [doc](../migration/CONTENT_MIGRATION_PLAN.md) |
 | DATA-018 | low | Timeline: 6 unreviewed entries, authored outside the Center's review, no linked studies | timeline entries need the Center scientific review | [doc](../architecture/DATA_MODEL_AND_TAXONOMY.md) |
 | LEG-008 | low | New /about text contains claims absent from the legacy source ("دراسات محكَّمة", translation definition) | About page wording must be confirmed by the Center | [doc](../audit/LEGACY_SITE_INVENTORY.md) |
-| LEG-009 | low | Video 2 has no playable source (legacy also broken) | video 2 has no source; needs the Center | [doc](../audit/LEGACY_SITE_INVENTORY.md) |
 | MIG-011 | low | Forum brochure PDF on S3 not migrated | same as LEG-004 | [doc](../migration/CONTENT_MIGRATION_PLAN.md) |
 | DATA-021 | info | No model for documentation assets (photographs, manuscripts, documents) or for article series | new content types need scope approval | [doc](../architecture/DATA_MODEL_AND_TAXONOMY.md) |
 
@@ -163,6 +160,9 @@ Severity is the auditor's claim backed by cited evidence; the planned adversaria
 
 | ID | Severity | Title | Note | Source |
 |---|---|---|---|---|
+| LEG-009 | low | Video 2 has no playable source (legacy also broken) | 2026-12-11: the original link was in the old database: a Facebook reel, shown as a button | [doc](../audit/LEGACY_SITE_INVENTORY.md) |
+| LEG-002 | high | Issue and article dates are the legacy upload month, not publication dates; they feed citations and JSON-LD | 2026-12-11: same as DATA-001 | [doc](../audit/LEGACY_SITE_INVENTORY.md) |
+| DATA-001 | high | Article and magazine "publication dates" are cover-upload months (713 articles show 2023) | 2026-12-11: real dates taken from the Center's own database export (959 rows) | [doc](../architecture/DATA_MODEL_AND_TAXONOMY.md) |
 | MIG-003 | high | Backups exclude the legacy-media cache | backup includes legacy-media (verified in the deploy log: archive taken before each deploy) | [doc](../migration/CONTENT_MIGRATION_PLAN.md) |
 | ARCH-003 | medium | Production runs a build older than HEAD | Redesign v3 and the hardening pass deployed 2026-10-19 (PR #12, #13); production verified | [doc](../architecture/SYSTEM_ARCHITECTURE.md) |
 | ARCH-004 | medium | Public Payload REST API has no depth/limit ceiling | REST limit<=100 / depth<=2 (src/proxy.ts), GraphQL disabled; verified live and in CI smoke | [doc](../architecture/SYSTEM_ARCHITECTURE.md) |

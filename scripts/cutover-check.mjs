@@ -61,7 +61,9 @@ check(/<html[^>]*lang="ar"[^>]*dir="rtl"[^>]*data-theme="dark"/.test(home.text),
 // ── 3. indexing mode ──────────────────────────────────────────────────────────────────────────
 const robotsMeta = meta(home.text, /<meta name="robots" content="([^"]*)"/);
 const robotsHeader = home.res.headers.get('x-robots-tag') ?? '';
-const banner = home.text.includes('class="staging-bar"');
+// data-site-notice="preview" on a staging deployment; "launch" while the release window is open (on either kind of host)
+const banner = home.text.includes('data-site-notice="preview"');
+const notice = banner || home.text.includes('data-site-notice="launch"');
 const robotsTxt = (await get('/robots.txt')).text;
 if (expect === 'production') {
   check(!/noindex/i.test(robotsMeta), 'meta robots allows indexing', robotsMeta || 'missing');
@@ -72,7 +74,7 @@ if (expect === 'production') {
 } else {
   check(/noindex/i.test(robotsMeta), 'meta robots is noindex', robotsMeta || 'missing');
   check(/noindex/i.test(robotsHeader), 'X-Robots-Tag noindex header present', robotsHeader || 'missing');
-  check(banner, 'preview banner shown');
+  check(notice, 'preview banner shown');
   check(!/sitemap:/i.test(robotsTxt), 'robots.txt advertises no sitemap');
   check(!/^disallow:\s*\/\s*$/im.test(robotsTxt), 'robots.txt does not Disallow / (it would hide the noindex from crawlers)');
 }

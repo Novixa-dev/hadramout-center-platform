@@ -16,7 +16,8 @@ import { promoHeadScript } from '../../../lib/promotions.ts';
 import { BackToTop } from '../../../components/client/BackToTop.tsx';
 import { PwaRegister } from '../../../components/client/PwaRegister.tsx';
 import { NavProgress } from '../../../components/client/NavProgress.tsx';
-import { StagingBar } from '../../../components/StagingBar.tsx';
+import { LaunchBar } from '../../../components/client/LaunchBar.tsx';
+import { launchWindow } from '../../../lib/launch.ts';
 import { isProductionSite } from '../../../lib/site-env.ts';
 import { formatDate } from '../../../lib/dates.ts';
 
@@ -88,7 +89,21 @@ export default async function LocaleLayout({ children, params }: { children: Rea
       </head>
       <body>
         <a className="skip-link" href="#main">{ctx.t('site.skip')}</a>
-        {isProductionSite() ? null : <StagingBar text={ctx.t('staging.banner')} />}
+        <LaunchBar
+          {...launchWindow()}
+          initialNow={Date.now()}
+          locale={ctx.lang.tag}
+          labels={{
+            soon: ctx.t('launch.soon'),
+            soonDetail: ctx.t('launch.soonDetail'),
+            running: ctx.t('launch.running'),
+            runningDetail: ctx.t('launch.runningDetail'),
+            short: ctx.t('launch.short'),
+            left: ctx.t('launch.left'),
+            days: { one: ctx.t('launch.dayOne'), two: ctx.t('launch.dayTwo'), few: ctx.t('launch.dayFew'), many: ctx.t('launch.dayMany') },
+          }}
+          fallback={isProductionSite() ? null : ctx.t('staging.banner')}
+        />
         {announcements[0] ? (
           <AnnouncementBanner
             id={announcements[0].id}

@@ -44,6 +44,11 @@ if [ -n "$MAILCOW_NGINX" ] && ! docker exec "$MAILCOW_NGINX" grep -q 'hadramout-
   $SUDO bash server/server-setup.sh
 fi
 
+# the site block is only rewritten by server-setup.sh; say so when the live one predates the 100 MB upload limit (not a reason to stop)
+if [ -n "$MAILCOW_NGINX" ] && ! docker exec "$MAILCOW_NGINX" grep -q 'client_max_body_size 100m' /etc/nginx/conf.d/hadramout-center.conf 2>/dev/null; then
+  echo "! nginx still refuses uploads over 25 MB (PDFs of the magazine). Run once as root:  bash $(pwd)/server/server-setup.sh"
+fi
+
 # ── one-time takeover of the container name used by the previous static-site setup ───────────
 LEGACY="$(docker inspect -f '{{.Config.Image}}|{{index .Config.Labels "com.docker.compose.project"}}' hadramout-center-app 2>/dev/null || true)"
 if [ -n "$LEGACY" ] && [ "${LEGACY#*|}" = "" ]; then

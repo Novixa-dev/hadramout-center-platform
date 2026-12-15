@@ -34,7 +34,7 @@ const TOP_AUTHORS = 40;
 /** a facet list longer than this gets its own find-as-you-type box */
 const FIND_FROM = 8;
 
-function TopicFacet({ ctx, roots, counts, selected }: { ctx: Ctx; roots: TopicNode[]; counts: Map<number, number>; selected?: number }) {
+function TopicFacet({ ctx, roots, counts, selected, label }: { ctx: Ctx; roots: TopicNode[]; counts: Map<number, number>; selected?: number; label: string }) {
   const { t } = ctx;
   const nodes = roots
     .map((r) => {
@@ -46,7 +46,7 @@ function TopicFacet({ ctx, roots, counts, selected }: { ctx: Ctx; roots: TopicNo
     .filter((x) => x.total > 0 || x.r.id === selected);
   return (
     <details className="facet" open>
-      <summary>{t('list.topic')}</summary>
+      <summary>{label}</summary>
       <div className="facet__list facet__list--tall">
         <label className="check">
           <input type="radio" name="category" value="" defaultChecked={!selected} />
@@ -121,7 +121,7 @@ export async function Listing({ ctx, type, basePath, searchParams, fixed, hide =
 
   const chips: { key: string; label: string; remove: string }[] = [];
   if (q.q && userActive.includes('q')) chips.push({ key: 'q', label: t('list.chip.q', { v: q.q }), remove: link({ q: undefined }) });
-  if (q.category && userActive.includes('topic')) chips.push({ key: 'topic', label: t('list.chip.topic', { v: topics?.byId.get(q.category)?.name ?? String(q.category) }), remove: link({ category: undefined }) });
+  if (q.category && userActive.includes('topic')) chips.push({ key: 'topic', label: t(type === 'news' ? 'list.chip.category' : 'list.chip.topic', { v: topics?.byId.get(q.category)?.name ?? String(q.category) }), remove: link({ category: undefined }) });
   if (q.year) chips.push({ key: 'year', label: q.year === UNDATED ? t('list.undated') : t('list.chip.year', { v: q.year }), remove: link({ year: undefined }) });
   if (q.author) chips.push({ key: 'author', label: t('list.chip.author', { v: res.authorNames.get(q.author) ?? String(q.author) }), remove: link({ author: undefined }) });
   if (q.pdf) chips.push({ key: 'pdf', label: t('list.pdfOnly'), remove: link({ pdf: undefined }) });
@@ -195,7 +195,7 @@ export async function Listing({ ctx, type, basePath, searchParams, fixed, hide =
                     </div>
                   </details>
                 ) : null}
-                {facets.includes('topic') && topics ? <TopicFacet ctx={ctx} roots={topics.roots} counts={counts.categories} selected={q.category} /> : null}
+                {facets.includes('topic') && topics && topics.roots.length > 0 ? <TopicFacet ctx={ctx} roots={topics.roots} counts={counts.categories} selected={q.category} label={t(type === 'news' ? 'list.category' : 'list.topic')} /> : null}
                 {facets.includes('year') && (years.length || counts.undated > 0) ? (
                   <details className="facet" open={Boolean(q.year) || years.length <= 14}>
                     <summary>{t('list.year')}</summary>

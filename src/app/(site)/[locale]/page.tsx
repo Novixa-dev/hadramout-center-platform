@@ -12,6 +12,8 @@ import { jsonLdString, siteJsonLd } from '../../../lib/jsonld.ts';
 import { isSocialName } from '../../../components/Icon.tsx';
 import { BookCard, Cover, EntryList, EventRow, IssueCard, SectionHead, Tile, VideoTile } from '../../../components/Cards.tsx';
 import { searchLabels } from '../../../components/Shell.tsx';
+import { VideoFacade } from '../../../components/client/VideoFacade.tsx';
+import { youtubeId } from '../../../lib/media-links.ts';
 import { SearchBox } from '../../../components/client/SearchBox.tsx';
 import { Skyline } from '../../../components/Skyline.tsx';
 import { Icon } from '../../../components/Icon.tsx';
@@ -34,17 +36,18 @@ export default async function Home({ params }: Props) {
   if (!isLocale(locale)) notFound();
   const ctx = makeCtx(locale);
   const { t, href, lang } = ctx;
-  const [site, counts, issues, articles, news, books, upcoming, recentEvents, forum, videos, topics, authors, timeline, announcements] = await Promise.all([
+  const [site, counts, issues, articles, news, books, upcoming, recentEvents, forum, videos, recorded, topics, authors, timeline, announcements] = await Promise.all([
     getSite(locale),
     Promise.all((['article', 'book', 'magazine', 'event', 'forum', 'news'] as const).map(rowCount)),
     latest('magazine', locale, 8),
     latest('article', locale, 6),
     latest('news', locale, 4),
     latest('book', locale, 10),
-    latest('event', locale, 3, { when: 'upcoming', sort: 'oldest' }),
-    latest('event', locale, 3),
-    latest('forum', locale, 3),
+    latest('event', locale, 5, { when: 'upcoming', sort: 'oldest' }),
+    latest('event', locale, 5),
+    latest('forum', locale, 4),
     latest('video', locale, 3),
+    latest('forum', locale, 1, { withVideo: true }),
     getTopics(locale),
     topAuthors(locale, 14),
     listTimeline(locale),
@@ -53,6 +56,9 @@ export default async function Home({ params }: Props) {
   const [nArticles, nBooks, nIssues, nEvents, _nForum, nNews] = counts;
   const issue = issues[0];
   const events = upcoming.length ? upcoming : recentEvents;
+  // the newest forum meeting that was recorded: «إبراز منتدى عميد الوفاء مع الفيديو» (the Center's meeting, 2026-11-28)
+  const recording = youtubeId(recorded[0]?.youtubeId as string | null | undefined);
+  const forumVideo = recorded[0] && recording ? { doc: recorded[0], yt: recording } : null;
   const roots = topics.roots.filter((r) => r.total > 0 && r.children.length > 0).slice(0, 8);
   const fmt = new Intl.NumberFormat('en');
 
@@ -137,15 +143,26 @@ export default async function Home({ params }: Props) {
           <div>
             <SectionHead title={upcoming.length ? t('home.upcoming') : t('home.events')} href={href('/events')} more={t('section.viewAll')} as="h2" />
             <div>{events.map((d) => <EventRow key={d.id} ctx={ctx} doc={d} type="event" />)}</div>
-            {forum.length ? (
-              <div style={{ marginBlockStart: 'var(--space-6)' }}>
-                <SectionHead title={t('home.forum')} href={href('/forum')} more={t('section.viewAll')} />
-                <div>{forum.map((d) => <EventRow key={d.id} ctx={ctx} doc={d} type="forum" />)}</div>
-              </div>
-            ) : null}
           </div>
         </div>
       </section>
+
+      {forum.length ? (
+        <section className="section section--tight cv section--tint" aria-labelledby="forum-h">
+          <div className="container">
+            <SectionHead title={t('home.forum')} id="forum-h" href={href('/forum')} more={t('section.viewAll')} lead={t('home.forum.lead')} />
+            <div className={forumVideo ? 'split split--even' : undefined}>
+              {forumVideo ? (
+                <div className="forum-video">
+                  <VideoFacade youtubeId={forumVideo.yt} title={forumVideo.doc.title} label={t('video.play')} poster={`https://i.ytimg.com/vi/${forumVideo.yt}/hqdefault.jpg`} />
+                  <p className="forum-video__title"><Link href={docHref(ctx, 'forum', forumVideo.doc.id)}>{forumVideo.doc.title}</Link></p>
+                </div>
+              ) : null}
+              <div>{forum.filter((d) => d.id !== forumVideo?.doc.id).slice(0, 3).map((d) => <EventRow key={d.id} ctx={ctx} doc={d} type="forum" />)}</div>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <section className="section section--tight cv section--tint">
         <div className="container">

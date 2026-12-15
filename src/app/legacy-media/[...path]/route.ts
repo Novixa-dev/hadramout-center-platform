@@ -1,7 +1,14 @@
-import { existsSync } from 'node:fs';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { createWriteStream, existsSync } from 'node:fs';
+import { mkdir, rename, rm } from 'node:fs/promises';
+import { Readable, Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
 import { dirname } from 'node:path';
-import { LEGACY_FILES_ORIGIN, contentTypeFor, resolveLegacyPath } from '../../../lib/legacy-media.ts';
+import { randomUUID } from 'node:crypto';
+import { LEGACY_SOURCES, contentTypeFor, resolveLegacyPath } from '../../../lib/legacy-media.ts';
+import { fileResponse } from '../../../lib/serve-file.ts';
+
+const MAX_BYTES = 100 * 1024 * 1024;
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +25,39 @@ const HEADERS = (rel: string) => ({
  * once from the old site and kept, so the platform keeps working after the old host goes away
  * (run `npm run import:images` to pre-fill the cache in bulk).
  */
-export async function GET(_req: Request, { params }: { params: Promise<{ path: string[] }> }) {
+/** Downloads one file to the cache, streamed; false when no source has it. Throws when a source could not be reached. */
+async function mirror(rel: string, file: string): Promise<boolean> {
+  const path = rel.split('/').map(encodeURIComponent).join('/');
+  for (const source of LEGACY_SOURCES) {
+    const res = await fetch(`${source}${path}`, { signal: AbortSignal.timeout(60_000), redirect: 'error' });
+    const type = res.headers.get('content-type') ?? '';
+    if (!res.ok || !res.body || !/^(image\/|application\/pdf)/.test(type)) {
+      await res.body?.cancel();
+      if (res.status >= 500) throw new Error(`upstream ${res.status}`);
+      continue;
+    }
+    await mkdir(dirname(file), { recursive: true });
+    const tmp = `${file}.${randomUUID()}.tmp`;
+    let bytes = 0;
+    const cap = new Transform({
+      transform(chunk: Buffer, _enc, done) {
+        bytes += chunk.length;
+        done(bytes > MAX_BYTES ? new Error('too large') : null, chunk);
+      },
+    });
+    try {
+      await pipeline(Readable.fromWeb(res.body as NodeReadableStream), cap, createWriteStream(tmp));
+      await rename(tmp, file);
+    } catch (err) {
+      await rm(tmp, { force: true });
+      throw err;
+    }
+    return true;
+  }
+  return false;
+}
+
+export async function GET(req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params;
   let target: ReturnType<typeof resolveLegacyPath>;
   try {
@@ -28,19 +67,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ path: s
   }
   if (!target) return new Response('Not found', { status: 404 });
 
-  if (existsSync(target.file)) return new Response(new Uint8Array(await readFile(target.file)), { headers: HEADERS(target.rel) });
-
   try {
-    const res = await fetch(`${LEGACY_FILES_ORIGIN}/media/${target.rel.split('/').map(encodeURIComponent).join('/')}`, { signal: AbortSignal.timeout(20_000), redirect: 'error' });
-    const type = res.headers.get('content-type') ?? '';
-    if (!res.ok || !/^(image\/|application\/pdf)/.test(type)) return new Response('Not found', { status: 404 });
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > 100 * 1024 * 1024) return new Response('Too large', { status: 404 });
-    await mkdir(dirname(target.file), { recursive: true });
-    const tmp = `${target.file}.${process.pid}.tmp`;
-    await writeFile(tmp, buf);
-    await rename(tmp, target.file);
-    return new Response(new Uint8Array(buf), { headers: HEADERS(target.rel) });
+    if (!existsSync(target.file) && !(await mirror(target.rel, target.file))) return new Response('Not found', { status: 404 });
+    return await fileResponse(target.file, HEADERS(target.rel), req.headers.get('range'));
   } catch {
     return new Response('Upstream unavailable', { status: 502, headers: { 'cache-control': 'no-store' } });
   }

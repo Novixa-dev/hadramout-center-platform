@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security, privacy and search visibility · The Hadhramout Center Platform Book</title>
+<meta name="description" content="Protection, privacy and visibility in search engines.">
+<meta name="theme-color" content="#174438">
+<meta property="og:title" content="Security, privacy and search visibility">
+<meta property="og:description" content="Protection, privacy and visibility in search engines.">
+<meta property="og:type" content="book">
+<meta property="og:locale" content="en_US">
+<link rel="alternate" hreflang="ar" href="../ar/security-seo.html">
+<link rel="icon" href="../assets/logo-icon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/plexui-ar-400-v2.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/book.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <button class="icon-btn menu-btn" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><img src="../assets/logo-icon.svg" alt="" width="34" height="34"><span><strong>Platform book</strong><small>Hadhramout Center</small></span></a>
+  <button class="search-btn" type="button" data-search-open aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search the book</span><kbd>/</kbd></button>
+  <nav class="top-links" aria-label="Links">
+    <a href="../ar/security-seo.html" hreflang="ar" lang="ar">العربية</a>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+  </nav>
+</header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar">
+    <nav aria-label="Chapters">
+      <p class="side-title">Chapters</p>
+      <ol class="chapters"><li><a href="introduction.html"><span class="n">01</span>Introduction: the Hadhramout Center digital platform</a></li><li><a href="sections.html"><span class="n">02</span>Sections and pages</a></li><li><a href="reader-features.html"><span class="n">03</span>Features for readers and researchers</a></li><li><a href="services.html"><span class="n">04</span>Services</a></li><li><a href="dashboard.html"><span class="n">05</span>The dashboard</a></li><li><a href="promotions.html"><span class="n">06</span>Promotions</a></li><li><a href="content-data.html"><span class="n">07</span>Content and data</a></li><li><a href="operations.html"><span class="n">08</span>Operations and hosting</a></li><li><a href="security-seo.html" aria-current="page"><span class="n">09</span>Security, privacy and search visibility</a></li><li><a href="rules-support.html"><span class="n">10</span>Rules and support</a></li></ol>
+      <p class="side-title">More</p>
+      <ul class="side-links">
+        <li><a href="book.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>Full book</a></li>
+        <li><a href="hadramout-platform-book-en.pdf" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Download PDF</a></li>
+        <li><a href="https://hadramout.center/en" rel="noopener">Visit the platform ↗</a></li>
+      </ul>
+    </nav>
+  </aside>
+  <main id="content" tabindex="-1"><article class="doc">
+  <p class="eyebrow">Chapter 09</p>
+  <h1>Security, privacy and search visibility</h1>
+  <nav class="toc" aria-label="In this chapter"><p>In this chapter</p><ol><li><a href="#security">Security</a></li><li><a href="#privacy">Privacy</a></li><li><a href="#search-visibility">Search visibility</a></li></ol></nav>
+  <div class="prose"><blockquote>
+<p>Protection, privacy and visibility in search engines.</p>
+</blockquote>
+<h2 id="security"><a class="anchor" href="#security" aria-hidden="true" tabindex="-1">#</a>Security</h2>
+<ul>
+<li>HTTPS always, and strict security headers (content security policy, no framing, HSTS).</li>
+<li>Hashed passwords, a temporary lock after failed sign-ins, and role-based rights.</li>
+<li>Public read endpoints are capped in size and depth; GraphQL is disabled.</li>
+<li>All formatted text is sanitised before display; forms are protected from spam, and request rates are limited.</li>
+<li>Uploaded files are checked for type and size; payment receipts are private.</li>
+<li>A documented security review for every change touching routes, access rights or deployment.</li>
+</ul>
+<h2 id="privacy"><a class="anchor" href="#privacy" aria-hidden="true" tabindex="-1">#</a>Privacy</h2>
+<ul>
+<li>Statistics are anonymous: no tracking cookies, no stored IP addresses.</li>
+<li>YouTube is not loaded before a click, and from a domain that sets no cookies.</li>
+<li>Form and order data are seen only by the Center&#39;s authorised team.</li>
+</ul>
+<h2 id="search-visibility"><a class="anchor" href="#search-visibility" aria-hidden="true" tabindex="-1">#</a>Search visibility</h2>
+<ul>
+<li>A title and description for every page, a canonical link, and alternate-language links (hreflang).</li>
+<li>Structured data (JSON-LD): scholarly article, book, magazine issue, event, video, author page, breadcrumbs.</li>
+<li>Google Scholar tags for every scholarly item.</li>
+<li>A share image generated for every page (1200×630) with its title.</li>
+<li>A sitemap of every page and language with update dates, and RSS feeds.</li>
+<li>The review copy is never indexed; indexing happens in production only.</li>
+<li>After launch: Google Search Console, sitemap submission and error follow-up.</li>
+</ul>
+</div>
+  <nav class="pager" aria-label="Previous / Next">
+    <a class="prev" href="operations.html"><small>Previous</small>Operations and hosting</a>
+    <a class="next" href="rules-support.html"><small>Next</small>Rules and support</a>
+  </nav>
+  <p class="meta">Last updated: <time datetime="2026-12-11">2026-12-11</time> · Prepared by Novixa for the Hadhramout Center</p>
+</article></main>
+</div>
+<div class="search" role="dialog" aria-modal="true" aria-label="Search the book" hidden>
+  <div class="search-box">
+    <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search the book" autocomplete="off" spellcheck="false" aria-describedby="search-count"></label>
+    <p id="search-count" class="search-count" aria-live="polite"></p>
+    <ol class="search-results"></ol>
+  </div>
+</div>
+<script src="../assets/book.js" data-lang="en" data-empty="No results" data-results="results" defer></script>
+</body>
+</html>

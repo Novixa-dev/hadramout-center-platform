@@ -1,5 +1,52 @@
 # Changelog
 
+## [5.23.4] - 2026-12-15
+### hadramout.center ready on the server
+- nginx site blocks for `hadramout.center`, `www`, `docs` and `staging` next to the review address; shared proxy settings in one include; port 80 served too, so the site works under any Cloudflare SSL mode.
+- `deploy/scripts/go-live.sh`: checks the domain reaches this app, switches `SITE_URL`/`SITE_ENV=production`, recreates the container, redirects the review address; `--undo`.
+- Workflows take the public address from the repository variable `SITE_URL`. Runbook: `docs/05-deploy/07-go-live-ar.md`.
+
+## [5.23.3] - 2026-12-14
+### Old site: datelines on imported news
+- News taken from the old database kept «المكلا / إعلام المركز» as the text's first line, where every crawled news item has it as its **dateline**; 10340 and 10344, brought over by hand, had lost it. The importer now splits it off by the crawl's own rule (`takeDateline`), and `20261214_130000_legacy_datelines` fixes the 15 rows already live (untouched imported rows only). Openings like «تريم - إعلام المركز» stay in the text, as on the 4 older items that use them.
+
+## [5.23.2] - 2026-12-14
+### Old site: second sync (export of 2026-12-13)
+- **23 news items** published on the old site since the last export (10339, 10343, 10345–10365) are added, with their old links redirecting (`src/migrations/20261214_120000_legacy_database_sync.ts`). Nothing on the old site was removed, retitled or rewritten; 10338, 10340, 10341 and 10344 were already here.
+- **No twins:** an item staff had already typed in by hand (10342, same title) gets the old id instead of a second copy; its text stays the editor's (`applyLegacyDb`, `linked` in its report).
+- **Reader:** newer `wrangler d1 export` files declare `sqlite_sequence`, which SQLite refuses to create; `npm run legacy:db` skips that line.
+
+## [5.23.1] - 2026-12-12
+### The dashboard on a phone
+- **Sections menu:** on a phone Payload opened it as a screen-wide grid column that squeezed the page to 0 px (in Arabic the menu itself slid off screen, leaving a blank strip). Up to 768 px it is now a drawer over the page from the side of the ☰ button, with a backdrop; Escape, the backdrop and ✕ close it, focus moves in and back, the page behind neither scrolls nor takes focus, the bottom bar steps aside. The backdrop sits inside `.template-default`, which Payload isolates.
+- **Lists:** each row is a card on a phone (title, then the other columns; the whole card opens the document, the checkbox still selects). Payload widened the table into the margins with a physical `left`, and in Arabic the page scrolled sideways.
+- **Overflows found by the stricter checks:** the chart's screen-reader table (a table ignores a 1 px width), the long English «last modified · created» line, the profile settings' rules: each widened an English phone page.
+- **Tablets and Arabic desktops (found by running the checks with real scrollbars, as CI's Chrome draws them):** the list table overflowed two page gutters to the left in Arabic at every width above a phone (Payload's left-to-right `left`), 80 px on a tablet with the sidebar open; the account chip pushed a narrow header 9 px past the page (it now shrinks to the initial by the header's own width, a container query, not the window's).
+- **Backups page:** the header controls and the bottom bar (a custom view passes the header actions itself); full-size buttons and fields on a phone.
+- **Tests (`admin-e2e`, 75 → 124 checks; real scrollbars like CI; failures are GitHub annotations):** the phone overflow check measured against `innerWidth`, which grows with the overflow on a phone, so it could not fail; it now measures against 390 px on 9 pages in both languages. New journeys: the drawer in Arabic and English (open from the bar and from ☰, on screen and from the right side, links tappable above the backdrop, Escape/backdrop/✕/link close it, focus, scroll lock), list cards (fit, tap opens, checkbox selects), the backups page, header controls apart, and the sidebar as a column on tablet and desktop.
+
+## [5.23.0] - 2026-12-11
+### Launch night: countdown, backups from the dashboard, the platform book
+- **Launch bar:** «official launch soon/in progress» with a live countdown to Monday 14 December 06:00 (Mukalla time); decided again in the browser, falls back to the preview notice after the window (`LAUNCH_START` / `LAUNCH_READY`). Phones get a short line. Checks look for `data-site-notice`.
+- **Backups from the dashboard** (Settings → Backups, admins): retention (default 10 days, newest 3 always kept), a database snapshot before staff edits, uploads and deletions (at most one per window, default an hour), «back up now», and the list of database snapshots and the server's full archives (mounted read-only). The server script reads the same retention (`deploy/scripts/backup.sh`). `src/lib/backups.ts`, `src/collections/backup-hook.ts`, `/api/hc/backups` (admins, same origin).
+- **Dashboard:** «Waiting for the Center's review» (`src/admin/center-review.ts`), a link to backups; staff tools no longer branded with sparkles.
+- **The platform book:** `docs-site/` → `public/docs` (Arabic and English, chapters, search, light/dark, full book, PDF); served at `/docs/`, ready for `docs.hadramout.center`. `npm run docs:build`.
+- **Novixa page** rewritten from Novixa's public site (Arabic and English), facts only.
+- **Deploy:** the app container gets `cpus: 2` (`APP_CPUS`); nginx upload limit 100 MB applied on the server.
+- **Launch-week promotions:** `scripts/demo-promotions.mjs` (every format, page, device and time window; `--remove`).
+
+## [5.22.0] - 2026-12-11
+### The old database, the meeting of 2026-11-28, a phone-first dashboard
+- **Old database:** `npm run legacy:db -- <dump.sql>` compares the Center's D1 export with the platform by id (1,454 shared items, 0 conflicts) and regenerates the migration's data. Migration `20261211_150000_legacy_database`: 7 missing items, 5 conference pages, 959 real publication dates (most articles showed «2023», the month their covers were uploaded), the missing video link. Guide: `docs/migration/LEGACY_DATABASE_MIGRATION.md`.
+- **PDF upload** for books and issues (`pdfFile`; fills `pdf`). Uploads up to 100 MB: the field alone would have failed for most issues, because four separate limits cut them (Next's proxy at 10 MB, Payload at 20 MB a file and 50 MB a request, nginx/Caddy at 25 MB). Staff uploads skip the proxy (`src/proxy.ts`); verified with a 65 MB file from upload to the issue's page. Container memory cap 1 → 2 GB (`APP_MEM_LIMIT`).
+- **Videos:** any YouTube link is accepted and stored as its id; anything else is refused with an explanation. A link to another platform shows as a button (`embedUrl` was never shown).
+- **Audio:** `.mpeg` sound (recognised by its bytes), `.m4a`, `.aac`, `.flac` and Opus recordings are accepted.
+- **News:** categories (with a filter) and people mentioned, listed under the item and on each person's page.
+- **Home page:** the Ameed Al-Wafa forum with its newest recorded meeting. «Add to calendar» only on what is still to come, and on announcements. Dates in the admin are written with the month's name.
+- **Dashboard:** phone first; create grid, a card per section with its count, drafts and last addition, one list of what waits. Payload's card list is gone (every section appeared three times). 3,901 → 2,624 px long on a phone. A bottom bar on phones on every admin page. The sidebar is grouped by kind of work (`src/admin/sections.ts`, one tested list).
+- **Old files:** second source host (`media.hadramout.center`), streamed from disk with byte ranges instead of read into memory, and the five PDFs whose names carry direction marks now open.
+- **Dependencies:** Payload 3.94.2, tiptap 3.35, SDK 1.14; `cross-spawn` (critical), `dompurify` and `ws` (high) advisories closed.
+
 ## [5.21.0] - 2026-11-20
 ### Forms, sign-in and sign-out, events in search
 - **Show/hide password** on every password field: the member sign-in, sign-up, change-password and delete-account forms (`PasswordInput`), and every Payload password field in the admin, sign-in included (`PasswordReveal`, an admin provider that attaches to Payload's own markup). A real toggle: `aria-pressed`, named for what it does next, focus and caret stay in the field, and the button sits at the end of the left-to-right value.

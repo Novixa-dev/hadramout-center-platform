@@ -79,3 +79,6 @@ export function googleCalendarUrl(e: CalendarEntry): string {
   if (e.location) p.set('location', e.location);
   return `https://calendar.google.com/calendar/render?${p.toString()}`;
 }
+
+/** Whether something on `iso` (a day, or the last day of several) is today or still to come, by the Center's clock (Mukalla, UTC+3). */
+export const isUpcoming = (iso: string, now = new Date()): boolean => iso.slice(0, 10) >= new Date(now.getTime() + 3 * 3_600_000).toISOString().slice(0, 10);

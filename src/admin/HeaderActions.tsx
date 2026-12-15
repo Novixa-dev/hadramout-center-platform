@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useTranslation } from '@payloadcms/ui';
 import { headerStrings } from './i18n.ts';
+import { MobileDock } from './components/MobileDock.tsx';
 import { NotificationBell } from './components/Notifications.tsx';
 
 /**
@@ -51,6 +52,7 @@ export function HeaderActions() {
       </a>
       <LanguageSwitch />
       <NotificationBell />
+      <MobileDock />
     </div>
   );
 }

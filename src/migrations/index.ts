@@ -25,6 +25,10 @@ import * as migration_20261109_125858_platforms from './20261109_125858_platform
 import * as migration_20261111_141033_receipts from './20261111_141033_receipts';
 import * as migration_20261119_235429_promotions from './20261119_235429_promotions';
 import * as migration_20261120_010000_support_page_links from './20261120_010000_support_page_links';
+import * as migration_20261211_141002_meeting_2026_11_28 from './20261211_141002_meeting_2026_11_28';
+import * as migration_20261211_150000_legacy_database from './20261211_150000_legacy_database';
+import * as migration_20261214_120000_legacy_database_sync from './20261214_120000_legacy_database_sync';
+import * as migration_20261214_130000_legacy_datelines from './20261214_130000_legacy_datelines';
 
 export const migrations = [
   {
@@ -161,5 +165,25 @@ export const migrations = [
     up: migration_20261120_010000_support_page_links.up,
     down: migration_20261120_010000_support_page_links.down,
     name: '20261120_010000_support_page_links',
+  },
+  {
+    up: migration_20261211_141002_meeting_2026_11_28.up,
+    down: migration_20261211_141002_meeting_2026_11_28.down,
+    name: '20261211_141002_meeting_2026_11_28',
+  },
+  {
+    up: migration_20261211_150000_legacy_database.up,
+    down: migration_20261211_150000_legacy_database.down,
+    name: '20261211_150000_legacy_database',
+  },
+  {
+    up: migration_20261214_120000_legacy_database_sync.up,
+    down: migration_20261214_120000_legacy_database_sync.down,
+    name: '20261214_120000_legacy_database_sync',
+  },
+  {
+    up: migration_20261214_130000_legacy_datelines.up,
+    down: migration_20261214_130000_legacy_datelines.down,
+    name: '20261214_130000_legacy_datelines',
   },
 ];

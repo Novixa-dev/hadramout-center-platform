@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# One-time (idempotent) server setup for hadramout-center.novixa.dev.
+# One-time (idempotent) server setup for the Hadhramout Center platform (hadramout.center).
 #
 # Run on the VPS as root from a copy of the deploy/ directory:
 #   bash deploy/server-setup.sh
@@ -47,17 +47,38 @@ if [ ! -f "$NGINX_CONF_DIR/$SITE/origin.pem" ]; then
   install -m 600 "$CERT_SOURCE_DIR/origin.key" "$NGINX_CONF_DIR/$SITE/origin.key"
 fi
 
+# hadramout.center: the key and its CSR are made here and never leave the server. Cloudflare → SSL/TLS → Origin Server →
+# Create → "use my private key and CSR" (paste origin-hc.csr) gives the certificate for "Full (strict)": save it as
+# origin-hc.pem and run this script again. Until then origin-hc.pem is a self-signed stand-in from the same key, which
+# Cloudflare's "Full" (and "Flexible", on port 80) accept.
+HC="$NGINX_CONF_DIR/$SITE"
+if [ ! -f "$HC/origin-hc.key" ]; then
+  (umask 077; openssl req -new -newkey rsa:2048 -nodes -keyout "$HC/origin-hc.key" -out "$HC/origin-hc.csr" -subj /CN=hadramout.center \
+    -addext "subjectAltName=DNS:hadramout.center,DNS:*.hadramout.center")
+  chmod 644 "$HC/origin-hc.csr"
+fi
+if [ ! -f "$HC/origin-hc.pem" ]; then
+  openssl x509 -req -in "$HC/origin-hc.csr" -signkey "$HC/origin-hc.key" -days 397 -copy_extensions copy -out "$HC/origin-hc.pem"
+  echo "NOTE: $HC/origin-hc.pem is a self-signed stand-in; replace it with the Cloudflare Origin Certificate for Full (strict)"
+fi
+openssl x509 -in "$HC/origin-hc.pem" -noout -modulus | cmp -s - <(openssl rsa -in "$HC/origin-hc.key" -noout -modulus) \
+  || { echo "$HC/origin-hc.pem does not belong to origin-hc.key" >&2; exit 1; }
+# the review address: serves the site until scripts/go-live.sh turns it into a redirect, so it is installed only once
+[ -f "$HC/novixa.inc" ] || install -m 644 "$SRC_DIR/nginx/$SITE-novixa.inc" "$HC/novixa.inc"
+
 echo "==> Mailcow site block"
 TARGET="$NGINX_CONF_DIR/$SITE.conf"
-BACKUP=""
-if [ -f "$TARGET" ]; then BACKUP="$TARGET.bak"; cp "$TARGET" "$BACKUP"; fi
+PROXY="$NGINX_CONF_DIR/$SITE/proxy.inc"
+for f in "$TARGET" "$PROXY"; do [ -f "$f" ] && cp "$f" "$f.bak"; done
+restore() { for f in "$TARGET" "$PROXY"; do if [ -f "$f.bak" ]; then mv "$f.bak" "$f"; else rm -f "$f"; fi; done; }
+install -m 644 "$SRC_DIR/nginx/$SITE-proxy.inc" "$PROXY"
 install -m 644 "$SRC_DIR/nginx/$SITE.conf" "$TARGET"
 if ! docker exec "$MAILCOW_NGINX" nginx -t; then
   echo "nginx -t failed — restoring previous site block" >&2
-  if [ -n "$BACKUP" ]; then mv "$BACKUP" "$TARGET"; else rm -f "$TARGET"; fi
+  restore
   exit 1
 fi
 docker exec "$MAILCOW_NGINX" nginx -s reload
-rm -f "$BACKUP"
+rm -f "$TARGET.bak" "$PROXY.bak"
 
-echo "==> Done: https://hadramout-center.novixa.dev"
+echo "==> Done: https://hadramout.center (and www, docs, staging, hadramout-center.novixa.dev)"

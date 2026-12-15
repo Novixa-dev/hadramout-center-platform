@@ -265,13 +265,10 @@ html[data-theme='dark'] {
   color: var(--theme-elevation-650);
 }
 
-/* ── Dashboard (src/admin/EditorialDashboard.tsx) — mobile first, in the public site's own visual language ──────────────
-   The same parts as the site, so the admin reads as the back office of the same house: the page head (a band of paper with
-   the Center's pattern and a Naskh title), the home page's strip of numbers, section headings with a short gold rule, rows
-   with the square «date block» of the event lists, outlined chips and the gold button. Colours are the site's tokens
-   (src/styles/tokens.css), light and dark. Sections are open, not boxed, as on the site; only the tool sits on a panel.
-   Columns: the sections are in the DOM in phone order; from 880 px of dashboard width (a container query: Payload's side
-   nav takes part of the window) the work sits in the wide column and the reference beside it. */
+/* ── Dashboard (src/admin/EditorialDashboard.tsx) — phone first, in the public site's own visual language ──────────────
+   Paper and hairlines, Naskh headings with the short gold rule, the site's green for what matters and gold for what is being
+   made. Base rules are the phone's; the container queries on .hc-dash widen it (Payload's side nav takes part of the window,
+   so the window's width says little). Colours are the site's tokens, light and dark (contrast-tested). */
 /* The site's colours (src/styles/tokens.css) for the whole admin: on body, so drawers and popups opened in a portal get them too. */
 body {
   --d-field: #ffffff;
@@ -293,14 +290,6 @@ body {
   --d-accent-soft: #fbf6ec;
   --d-pattern: #226a5a;
 }
-.hc-dash {
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  margin-block-end: 32px;
-  color: var(--d-text);
-}
 html[data-theme='dark'] body {
   --d-field: #1a2b26;
   --d-surface-2: #1a2b26;
@@ -321,12 +310,47 @@ html[data-theme='dark'] body {
 
 .hc-icon { flex: none; inline-size: 1.25em; block-size: 1.25em; }
 
-/* Page head: as .page-head on the site — paper band, hairline, the pattern faint at the start of the title. */
+.hc-dash-page { padding-block: 16px 40px; }
+.hc-dash {
+  container-type: inline-size;
+  display: grid;
+  gap: 28px;
+  max-inline-size: 1320px;
+  margin-inline: auto;
+  color: var(--d-text);
+}
+.hc-sec { min-inline-size: 0; }
+.hc-sec__title,
+.hc-dash .hc-sec__title {
+  position: relative;
+  margin: 0 0 12px;
+  padding-block-end: 8px;
+  font-family: var(--hc-font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--d-text);
+  scroll-margin-block-start: 90px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-end: 0;
+    inline-size: 2.5rem;
+    block-size: 3px;
+    border-radius: 2px;
+    background: var(--d-accent);
+  }
+}
+.hc-empty { margin: 0; color: var(--d-muted); }
+
+/* Who, when, and what is waiting — the site's page head: a band of paper, the Center's pattern faint at the far end. */
 .hc-head {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: 20px 18px 16px;
+  padding: 16px;
   border: 1px solid var(--d-border);
   border-radius: 16px;
   background: var(--d-surface-2);
@@ -336,24 +360,31 @@ html[data-theme='dark'] body {
     position: absolute;
     inset-block: 0;
     inset-inline-end: 0;
-    inline-size: min(34rem, 60%);
+    inline-size: min(26rem, 55%);
     z-index: -1;
-    opacity: 0.07;
+    opacity: 0.09;
     background-color: var(--d-pattern);
-    -webkit-mask-image: url('/brand/pattern.svg');
-    mask-image: url('/brand/pattern.svg');
-    -webkit-mask-size: 44px;
-    mask-size: 44px;
+    -webkit-mask: url('/brand/pattern.svg') 0 0 / 44px, linear-gradient(to left, transparent, #000);
+    mask: url('/brand/pattern.svg') 0 0 / 44px, linear-gradient(to left, transparent, #000);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
   }
 }
-html[dir='rtl'] .hc-head::before { inset-inline-end: auto; inset-inline-start: 0; }
+html[dir='rtl'] .hc-head::before {
+  -webkit-mask-image: url('/brand/pattern.svg'), linear-gradient(to right, #000, transparent);
+  mask-image: url('/brand/pattern.svg'), linear-gradient(to right, #000, transparent);
+}
+html[dir='ltr'] .hc-head::before {
+  -webkit-mask-image: url('/brand/pattern.svg'), linear-gradient(to left, #000, transparent);
+  mask-image: url('/brand/pattern.svg'), linear-gradient(to left, #000, transparent);
+}
 .hc-head__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   color: var(--d-muted);
 }
 .hc-badge {
@@ -369,261 +400,200 @@ html[dir='rtl'] .hc-head::before { inset-inline-end: auto; inset-inline-start: 0
   font-weight: 600;
 }
 .hc-dash .hc-dash__title {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   font-family: var(--hc-font-display);
-  font-size: clamp(1.75rem, 1.35rem + 1.6vw, 2.5rem);
+  font-size: clamp(1.5rem, 1.2rem + 1.6cqi, 2.25rem);
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.45;
   color: var(--d-text);
 }
 .hc-mast__line {
-  margin: 4px 0 0;
-  max-inline-size: 52rem;
-  font-size: 1.0625rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 0;
+  max-inline-size: 48rem;
+  font-size: 1rem;
   line-height: 1.8;
   color: var(--d-text-2);
 }
+.hc-mast__line--clear .hc-icon { color: var(--d-brand); }
 
-/* The home page's strip: big numbers in Naskh with the words after them, each a link to its published list. */
-.hc-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 28px;
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 12px 0 0;
-  border-block-start: 1px solid var(--d-border);
-
-  a {
-    display: flex;
-    align-items: baseline;
-    gap: 0.45rem;
-    min-block-size: 44px;
-    align-items: center;
-    color: inherit;
-    text-decoration: none;
-    &:hover strong { color: var(--d-accent-text); }
-  }
-  strong {
-    font-family: var(--hc-font-display);
-    font-size: 1.625rem;
-    font-weight: 700;
-    line-height: 1.2;
-    color: var(--d-brand);
-    font-variant-numeric: tabular-nums;
-  }
-  span { font-size: 0.9375rem; color: var(--d-text-2); }
-}
-
-.hc-dash__cols,
-.hc-dash__col {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-}
-
-/* Sections: open, under a Naskh heading with the site's short gold rule (.section-head). */
-.hc-sec { min-inline-size: 0; }
-.hc-sec__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 4px 16px;
-  margin-block-end: 8px;
-
-  h2 {
-    position: relative;
-    margin: 0;
-    padding-block-end: 10px;
-    font-family: var(--hc-font-display);
-    font-size: 1.375rem;
-    font-weight: 700;
-    line-height: 1.5;
-    color: var(--d-text);
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset-inline-start: 0;
-      inset-block-end: 0;
-      inline-size: 3rem;
-      block-size: 3px;
-      border-radius: 2px;
-      background: var(--d-accent);
-    }
-  }
-}
-.hc-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-block-size: 44px;
-  color: var(--d-brand);
-  font-weight: 600;
-  text-decoration: none;
-  &:hover { text-decoration: underline; text-underline-offset: 3px; }
-}
-.hc-empty {
-  margin: 8px 0 0;
-  color: var(--d-muted);
-}
-
-/* Rows, as in the site's event lists: a square with the number where an event shows its day, the title, one line of help. */
+/* What needs attention: each row is a whole tap target; people waiting are green, the editors' own backlog is paper. */
 .hc-rows {
+  display: grid;
+  gap: 8px;
   list-style: none;
   margin: 0;
   padding: 0;
-
-  li + li { border-block-start: 1px solid var(--d-border); }
 }
 .hc-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
-  padding-block: 12px;
+  gap: 12px;
+  min-block-size: 64px;
+  padding: 8px 10px;
+  border: 1px solid var(--d-border);
+  border-radius: 12px;
+  background: var(--d-field);
   color: inherit;
   text-decoration: none;
 
+  &:hover { border-color: var(--d-brand); }
   &:hover .hc-row__title { color: var(--d-brand); }
 }
 .hc-tile {
   display: grid;
   place-items: center;
-  align-content: center;
-  inline-size: 3.75rem;
-  min-block-size: 3.75rem;
-  padding-block: 6px;
+  min-inline-size: 3rem;
+  block-size: 3rem;
+  padding-inline: 8px;
   border-radius: 10px;
   background: var(--d-brand-fill);
   color: var(--d-on-brand);
-  line-height: 1.15;
-  text-align: center;
-
-  strong { font-size: 1.375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-  span { font-size: 0.75rem; font-weight: 600; }
-}
-/* the editors' own backlog: the site's «past» date block, so it never looks like someone waiting */
-.hc-tile--quiet { background: var(--d-surface-3); color: var(--d-text-2); }
-.hc-row__text { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
-.hc-row__title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 1rem;
+  font-size: 1.25rem;
   font-weight: 700;
-  line-height: 1.6;
-  color: var(--d-text);
-
-  .hc-icon { inline-size: 1.05em; block-size: 1.05em; color: var(--d-muted); }
+  font-variant-numeric: tabular-nums;
 }
-.hc-row__hint { font-size: 0.875rem; line-height: 1.6; color: var(--d-muted); }
+.hc-row--quiet { background: transparent; }
+.hc-row--quiet .hc-tile { background: var(--d-surface-3); color: var(--d-text-2); }
+.hc-row__text { display: grid; gap: 1px; min-inline-size: 0; }
+.hc-row__title { font-weight: 700; line-height: 1.6; color: var(--d-text); }
+.hc-row__hint { font-size: 0.8125rem; line-height: 1.6; color: var(--d-muted); }
 .hc-row__go { display: inline-flex; color: var(--d-muted); }
-html[dir='ltr'] .hc-row__go, html[dir='ltr'] .hc-more .hc-icon { transform: scaleX(-1); }
-.hc-quiet {
-  margin: 10px 0 0;
-  padding-block-start: 10px;
-  border-block-start: 1px dashed var(--d-border-strong);
-  font-size: 0.875rem;
-  line-height: 2;
-  color: var(--d-muted);
+html[dir='ltr'] .hc-row__go { transform: scaleX(-1); }
 
-  a {
-    color: inherit;
-    text-decoration: underline;
-    text-decoration-color: var(--d-border-strong);
-    text-underline-offset: 3px;
-    &:hover { color: var(--d-brand); text-decoration-color: currentColor; }
-  }
-}
-
-/* Chips: the site's outlined chips, and its gold button for the one thing editors create most. */
-.hc-chips {
-  display: flex;
-  flex-wrap: wrap;
+/* Create: an app launcher, four across on a phone. Shared by the dashboard and the dock's sheet. The first is the gold one. */
+.hc-launch {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   list-style: none;
-  margin: 8px 0 0;
+  margin: 0;
   padding: 0;
-}
-.hc-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-block-size: 44px;
-  padding-inline: 16px;
-  border: 1px solid var(--d-border-strong);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--d-text-2);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  text-decoration: none;
 
-  .hc-icon { color: var(--d-brand); }
-  &:hover { border-color: var(--d-brand); background: var(--d-brand-soft); color: var(--d-brand); }
-}
-.hc-chip--gold {
-  border-color: var(--d-accent);
-  background: var(--d-accent);
-  color: var(--d-on-accent);
-
-  .hc-icon { color: inherit; }
-  &:hover { border-color: var(--d-accent-hover); background: var(--d-accent-hover); color: var(--d-on-accent); }
-}
-
-/* Content status: a plain table, as the site sets tables: hairlines, numbers in green, drafts in gold. */
-.hc-table-wrap { overflow-x: auto; }
-.hc-table {
-  inline-size: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-
-  th, td {
-    padding: 9px 6px;
-    border-block-end: 1px solid var(--d-border);
-    text-align: center;
-  }
-  thead th {
-    padding-block-start: 4px;
+  a {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 6px;
+    min-block-size: 80px;
+    padding: 10px 4px;
+    border: 1px solid var(--d-border);
+    border-radius: 14px;
+    background: var(--d-field);
+    color: var(--d-text);
     font-size: 0.8125rem;
     font-weight: 600;
-    color: var(--d-muted);
+    line-height: 1.4;
+    text-align: center;
+    text-decoration: none;
+    transition: border-color 0.15s, background-color 0.15s;
+
+    .hc-icon { inline-size: 24px; block-size: 24px; color: var(--d-brand); }
+    &:hover { border-color: var(--d-brand); background: var(--d-brand-soft); }
   }
-  thead th:first-child, tbody th { text-align: start; }
-  tbody th { font-weight: 600; line-height: 1.5; }
-  tbody th a { color: var(--d-text); text-decoration: none; &:hover { color: var(--d-brand); text-decoration: underline; } }
-  tbody tr:last-child > * { border-block-end: 0; }
+  li:first-child a {
+    border-color: var(--d-accent);
+    background: var(--d-accent);
+    color: var(--d-on-accent);
+
+    .hc-icon { color: inherit; }
+    &:hover { background: var(--d-accent-hover); }
+  }
 }
-.hc-count {
-  color: var(--d-brand);
-  font-weight: 700;
+
+/* Content sections: two cards across on a phone. The card opens the list; drafts and «add» are their own targets in its corners. */
+.hc-dash__cols { display: grid; gap: 28px; min-inline-size: 0; align-content: start; }
+.hc-group + .hc-group { margin-block-start: 18px; }
+.hc-dash .hc-group__title {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--d-muted);
+}
+.hc-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hc-card {
+  position: relative;
+  display: grid;
+  border: 1px solid var(--d-border);
+  border-radius: 14px;
+  background: var(--d-field);
+  transition: border-color 0.15s;
+
+  &:hover { border-color: var(--d-brand); }
+}
+.hc-card__link {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 12px 12px 14px;
+  border-radius: inherit;
+  color: inherit;
   text-decoration: none;
-  &:hover { text-decoration: underline; }
+
+  &:hover .hc-card__name { color: var(--d-brand); }
 }
-.hc-count--draft {
-  display: inline-block;
-  min-inline-size: 2rem;
-  padding: 0 8px;
+.hc-card__icon { color: var(--d-muted); block-size: 24px; display: flex; align-items: center; }
+.hc-card__n {
+  font-family: var(--hc-font-display);
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--d-brand);
+  font-variant-numeric: tabular-nums;
+}
+.hc-card__name { font-size: 0.9375rem; font-weight: 700; line-height: 1.5; }
+.hc-card__last { font-size: 0.75rem; line-height: 1.6; color: var(--d-muted); }
+.hc-card__drafts {
+  margin: -6px 8px 8px;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 28px;
+  padding-inline: 10px;
   border-radius: 999px;
   background: var(--d-accent-soft);
   color: var(--d-accent-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
 }
-.hc-zero { color: var(--d-muted); }
+.hc-add {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 14px;
+  color: var(--d-muted);
 
-/* Recent edits: the site's list rows — the title, then status, section and time. */
+  &:hover { background: var(--d-brand-soft); color: var(--d-brand); }
+}
+
+/* Recent edits */
 .hc-recent {
   list-style: none;
   margin: 0;
   padding: 0;
 
   li {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 4px;
-    padding-block: 12px;
+    padding-block: 10px;
     border-block-end: 1px solid var(--d-border);
+    &:first-child { padding-block-start: 0; }
     &:last-child { border-block-end: 0; }
   }
 }
@@ -632,8 +602,9 @@ html[dir='ltr'] .hc-row__go, html[dir='ltr'] .hc-more .hc-icon { transform: scal
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+  min-block-size: 24px;
   color: var(--d-text);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.7;
   text-decoration: none;
   &:hover { color: var(--d-brand); text-decoration: underline; }
@@ -658,46 +629,312 @@ html[dir='ltr'] .hc-row__go, html[dir='ltr'] .hc-more .hc-icon { transform: scal
 .hc-status--published { background: var(--d-brand-soft); color: var(--d-brand); }
 .hc-status--draft { background: var(--d-accent-soft); color: var(--d-accent-text); }
 
-/* The tool is the one thing on a panel: it is a workbench, not a list. */
-.hc-sec--tool {
-  padding: 16px;
-  border: 1px solid var(--d-border);
-  border-radius: 16px;
-  background: var(--d-surface-2);
+/* The rest of the admin, as the site's outlined chips */
+.hc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--d-border-strong);
+  border-radius: 999px;
+  color: var(--d-text-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  .hc-icon { inline-size: 18px; block-size: 18px; color: var(--d-brand); }
+  &:hover { border-color: var(--d-brand); background: var(--d-brand-soft); color: var(--d-brand); }
 }
 
-.hc-meter-label { margin: 8px 0; color: var(--d-text-2); }
-.hc-meter { inline-size: 100%; block-size: 10px; }
+/* Tools: folded until wanted */
+.hc-tool {
+  border: 1px solid var(--d-border);
+  border-radius: 14px;
+  background: var(--d-surface-2);
 
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 48px;
+    padding-inline: 14px;
+    border-radius: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .hc-normalizer-widget { padding: 0 14px 14px; }
+  .hc-normalizer-widget__title-group { display: none; } /* the summary says it */
+}
 .hc-normalizer-btn { min-block-size: 44px; }
+.hc-meter-label { margin: 12px 0 0; font-size: 0.875rem; color: var(--d-text-2); }
+.hc-meter { display: block; inline-size: 100%; block-size: 10px; margin-block-start: 6px; }
 
 .hc-dash a:focus-visible,
-.hc-dash button:focus-visible {
+.hc-dash summary:focus-visible,
+.hc-dash button:focus-visible,
+.hc-dock :is(a, button):focus-visible,
+.hc-sheet :is(a, button):focus-visible {
   outline: 2px solid var(--hc-focus);
   outline-offset: 2px;
-  border-radius: 8px;
 }
 
-@container (min-width: 600px) {
-  .hc-head { padding: 28px 32px 18px; }
-  .hc-mast__line { font-size: 1.1875rem; }
-  /* across the whole band, as the home page's strip spans the page */
-  .hc-stats { justify-content: space-between; gap: 4px 24px; }
+@container (min-width: 560px) {
+  .hc-head { padding: 22px 28px; }
+  .hc-rows { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+  .hc-launch { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+  .hc-cards { grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 12px; }
+}
+@container (min-width: 900px) {
+  .hc-dash__cols { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+  .hc-card__link { padding: 14px 16px 16px; }
+  .hc-sec__title, .hc-dash .hc-sec__title { font-size: 1.375rem; }
 }
 
-@container (min-width: 880px) {
-  .hc-dash { gap: 36px; }
-  .hc-dash__cols {
-    display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    align-items: start;
-    gap: 48px;
+/* ── The phone's bottom bar and «create» sheet (src/admin/components/MobileDock.tsx) ─────────────────────────────────── */
+.hc-dock { display: none; }
+@media (max-width: 767px) {
+  body:has(.hc-dock) { padding-block-end: calc(68px + env(safe-area-inset-bottom)); }
+  .hc-dock {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 35; /* under Payload's drawer, modals and toasts */
+    display: flex;
+    align-items: stretch;
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+    border-block-start: 1px solid var(--d-border);
+    background: var(--d-surface-2);
+
+    > * {
+      flex: 1;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 2px;
+      min-block-size: 56px;
+      padding: 4px 2px;
+      border: 0;
+      border-radius: 12px;
+      background: none;
+      color: var(--d-text-2);
+      font: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.3;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .hc-icon { inline-size: 24px; block-size: 24px; }
+    [aria-current='page'], [aria-expanded='true'] { color: var(--d-brand); }
   }
-  .hc-dash__col { gap: 36px; }
+  .hc-dock .hc-dock__create { color: var(--d-accent-text); }
+  .hc-dock__create .hc-icon {
+    box-sizing: content-box;
+    padding: 3px 12px;
+    margin-block: -6px 2px;
+    border-radius: 999px;
+    background: var(--d-accent);
+    color: var(--d-on-accent);
+  }
+  .hc-dock__icon { position: relative; display: grid; }
+  .hc-dock__n {
+    position: absolute;
+    inset-block-start: -6px;
+    inset-inline-start: 14px;
+    min-inline-size: 18px;
+    padding-inline: 4px;
+    border-radius: 999px;
+    background: var(--d-accent);
+    color: var(--d-on-accent);
+    font-size: 0.6875rem;
+    line-height: 18px;
+    text-align: center;
+  }
+  /* typing: the bar steps aside instead of riding on the keyboard */
+  body:has(:is(input:not([type='checkbox'], [type='radio']), textarea, [contenteditable='true']):focus) .hc-dock { display: none; }
+}
+
+/* ── The sections menu on a phone: a drawer over the page (behaviour in MobileDock.tsx) ──────────────────────────────────
+   Payload's open menu is a grid column as wide as the screen with the page squeezed to 0 px beside it; in Arabic the grid also
+   slid off to the right, leaving a blank strip over a crushed page. Up to 768 px the page keeps its full width, the menu slides
+   in from the start edge (the side of the ☰ button) over a backdrop, and the page behind does not scroll. */
+@media (max-width: 768px) {
+  .template-default,
+  .template-default.template-default--nav-open { display: block; }
+  .template-default .template-default__wrap { inline-size: 100%; min-inline-size: 0; }
+  .template-default .nav.nav--nav-hydrated {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 60;
+    inline-size: min(86vw, 360px);
+    block-size: 100dvh;
+    opacity: 1;
+    visibility: hidden;
+    transform: translateX(-100%);
+    border-inline-end: 1px solid var(--d-border);
+    box-shadow: 0 0 48px rgb(11 19 17 / 0.28);
+    transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.26s;
+  }
+  [dir='rtl'] .template-default .nav.nav--nav-hydrated { transform: translateX(100%); }
+  .template-default .nav.nav--nav-hydrated.nav--nav-open {
+    visibility: visible;
+    transform: none;
+    transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .nav__header { inline-size: 100%; }
+  .nav .nav__scroll { padding-block-end: calc(24px + env(safe-area-inset-bottom)); }
+  .nav .nav__link { min-block-size: 44px; }
+  .nav .nav__mobile-close {
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--d-text-2);
+    &:hover, &:focus-visible { background: var(--d-brand-soft); color: var(--d-brand); }
+  }
+  html:has(.nav--nav-open) { overflow: hidden; }
+  html:has(.nav--nav-open) .hc-dock { display: none; } /* the drawer is full height; ✕, the backdrop or Escape close it */
+  .hc-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 55; /* inside .template-default (isolated by Payload): over the page and its header, under the drawer */
+    padding: 0;
+    border: 0;
+    background: rgb(11 19 17 / 0.5);
+    cursor: pointer;
+    animation: hc-fade 0.2s ease-out;
+  }
+}
+.hc-scrim { display: none; }
+@media (max-width: 768px) { .hc-scrim { display: block; } }
+@keyframes hc-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .template-default .nav.nav--nav-hydrated, .template-default .nav.nav--nav-hydrated.nav--nav-open { transition: none; }
+  .hc-scrim { animation: none; }
+}
+
+/* Payload stretches the list table into both page margins (width +2 gutters, `left: -gutter`, `padding-left: gutter`), written
+   for left-to-right. In Arabic a box wider than its parent overflows to the left, so the same `left` put it two gutters past
+   the page's edge and the whole page scrolled sideways (80 px on a tablet with the sidebar open). The mirror image: */
+@media (min-width: 768px) {
+  [dir='rtl'] .collection-list .table {
+    left: auto;
+    right: calc(var(--gutter-h) * -1);
+    padding-left: 0;
+    padding-right: var(--gutter-h);
+  }
+  [dir='rtl'] .collection-list .table::after { padding-right: 0; padding-left: var(--gutter-h); }
+}
+
+/* ── List pages on a phone: each row a card ─────────────────────────────────────────────────────────────────────────────
+   Four columns do not fit 390 px: the table ran past the screen and the whole page scrolled sideways. Below 768 px a row is a
+   card: the checkbox at the start, the title (the whole card opens the document), the other columns as quiet lines under it.
+   Sorting by column header is a desktop feature; the search and filters above stay. */
+@media (max-width: 767px) {
+  /* Payload widens the table into the page margins with a physical `left`, which in Arabic pushed it off the screen */
+  .collection-list .table { overflow: visible; inline-size: 100%; inset-inline-start: auto; left: auto; margin-inline: 0; padding: 0; }
+  .collection-list .table::after { display: none; }
+  .collection-list .table table { display: block; inline-size: 100%; min-inline-size: 0; }
+  .collection-list .table thead { display: none; }
+  .collection-list .table tbody { display: grid; gap: 10px; }
+  .collection-list .table tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: 12px;
+    row-gap: 2px;
+    padding: 14px 16px;
+    border: 1px solid var(--d-border);
+    border-radius: 14px;
+    background: var(--d-field);
+    transition: border-color 0.15s;
+  }
+  .collection-list .table tbody tr:not(:has(> .cell-_select)) { grid-template-columns: minmax(0, 1fr); }
+  .collection-list .table tbody tr:has(> td a:focus-visible),
+  .collection-list .table tbody tr:hover { border-color: var(--d-brand); }
+  .collection-list .table tbody tr:has(> .cell-_select input:checked) { border-color: var(--d-brand); background: var(--d-brand-soft); }
+  .collection-list .table tbody tr td {
+    grid-column: -2;
+    position: static; /* Payload makes cells relative; the title link's cover must reach the card */
+    z-index: auto;
+    display: block;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--d-muted);
+    font-size: 0.875rem;
+    line-height: 1.7;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .collection-list .table tbody tr:hover td { background: none; }
+  .collection-list .table tbody tr td:empty { display: none; }
+  .collection-list .table tbody tr td.cell-_select { grid-column: 1; grid-row: 1 / span 8; position: relative; z-index: 1; padding-block-start: 3px; }
+  /* the first column after the checkbox is the title: larger, and its link covers the card */
+  .collection-list .table tbody tr td:is(:first-child, .cell-_select + td) {
+    margin-block-end: 4px;
+    color: var(--d-text);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .collection-list .table tbody tr td:is(:first-child, .cell-_select + td) a::after { content: ''; position: absolute; inset: 0; border-radius: 14px; }
+  .collection-list .table tbody tr td:is(:first-child, .cell-_select + td) a:focus-visible { outline: none; }
+  .collection-list .table tbody tr td:not(:first-child, .cell-_select + td) :is(a, button, select) { position: relative; z-index: 1; }
+}
+
+.hc-sheet {
+  inline-size: 100%;
+  max-inline-size: 34rem;
+  margin: auto auto 0;
+  padding: 0;
+  border: 1px solid var(--d-border);
+  border-block-end: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--d-surface-2);
+  color: var(--d-text);
+
+  &::backdrop { background: rgb(11 19 17 / 0.5); }
+}
+.hc-sheet__box { padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); }
+.hc-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: 8px;
+
+  h2 { margin: 0; font-family: var(--hc-font-display); font-size: 1.125rem; }
+}
+.hc-sheet__close {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--d-muted);
+  cursor: pointer;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hc-dash * { transition: none !important; }
+  .hc-dash *, .hc-dock *, .hc-sheet * { transition: none !important; }
 }
 
 /* ── Header and sidebar, in the site's language (src/admin/HeaderActions.tsx, components/Notifications.tsx, NavHomeLink.tsx) ─
@@ -720,6 +957,7 @@ html[dir='ltr'] .hc-row__go, html[dir='ltr'] .hc-more .hc-icon { transform: scal
   &:hover { border-color: var(--d-brand); background: var(--d-brand-soft); color: var(--d-brand); }
 }
 /* Payload's content-language picker, as the same chip */
+.app-header .localizer-button__label { color: var(--d-text-2); }
 .app-header .localizer-button {
   min-block-size: 36px;
   padding-inline: 14px;
@@ -728,27 +966,6 @@ html[dir='ltr'] .hc-row__go, html[dir='ltr'] .hc-more .hc-icon { transform: scal
   color: var(--d-text-2);
   font-size: 0.875rem;
 }
-/* The breadcrumb's dashboard picker was sized before the Arabic font loaded and clipped «لوحة التحكّم» to «حكّم». */
-.step-nav .dashboard-breadcrumb-select .rs__value-container {
-  overflow: visible;
-  padding: 0;
-}
-.step-nav .dashboard-breadcrumb-select .rs__single-value {
-  position: static;
-  max-width: none;
-  overflow: visible;
-  transform: none;
-  font-weight: 600;
-  color: var(--d-text);
-}
-
-/* On a phone the header has room for its controls only: on the dashboard the breadcrumb repeats the page's own title, so it
-   gives way to them (the Center's mark still leads home). Other pages keep their trail, clipped at its end. */
-@media (max-width: 560px) {
-  .step-nav:has(.dashboard-breadcrumb-select) > span:not(.step-nav__last),
-  .step-nav__last:has(.dashboard-breadcrumb-select) { display: none; }
-}
-
 /* The bell */
 .hc-bell { position: relative; }
 .hc-bell__btn {
@@ -979,7 +1196,7 @@ html[dir='ltr'] .hc-row__go, html[dir='ltr'] .hc-more .hc-icon { transform: scal
 }
 /* on a phone the gutter is narrow but the drawer's close button (✕) is not */
 @media (max-width: 768px) {
-  .hc-nav-brand { padding-inline-start: 56px; }
+  .hc-nav-brand { padding-inline-start: 68px; }
 }
 .hc-nav-brand__mark { flex: none; inline-size: auto; block-size: 40px; }
 .hc-nav-brand__text { display: flex; flex-direction: column; min-inline-size: 0; }
@@ -1304,6 +1521,14 @@ label.field-label:not(.unstyled) {
 
 /* The edit view's bar (save, more) and side column: a hairline under the bar, the side column on the site's paper band. */
 .doc-controls { border-block-end: 1px solid var(--d-border); }
+/* on a phone the «last modified · created» line wraps instead of running off the screen (English dates are long) */
+@media (max-width: 767px) {
+  .doc-controls__meta { flex-wrap: wrap; inline-size: 100%; min-inline-size: 0; row-gap: 2px; }
+  .doc-controls__meta::after { display: none; }
+  .doc-controls__value-wrap, .doc-controls__value { min-inline-size: 0; white-space: normal; }
+  /* the profile's settings rules are drawn wider than the block from a physical `left`: in English they widened the page */
+  .payload-settings::before, .payload-settings::after { left: 0; inline-size: 100%; }
+}
 .document-fields__sidebar-wrap { background: var(--d-surface-2); }
 @media (max-width: 1024px) {
   .document-fields__sidebar-wrap { background: transparent; }
@@ -1468,6 +1693,13 @@ html[dir='rtl'] .hc-profile__out svg { transform: scaleX(-1); }
   .app-header__account.hc-account { padding: 0; border: 0; gap: 0; background: transparent; }
   .hc-account__name, .hc-account__chevron { display: none; }
 }
+/* a narrow header, whatever the window: a tablet with the sidebar open leaves the page ~530 px, and the full chip pushed
+   the header 9 px past the page edge (the page scrolled sideways). The header's own width decides. */
+.app-header__content { container: hc-header / inline-size; }
+@container hc-header (max-width: 700px) {
+  .app-header__account.hc-account { padding: 0; border: 0; gap: 0; background: transparent; }
+  .hc-account__name, .hc-account__chevron { display: none; }
+}
 @media (prefers-reduced-motion: reduce) { .hc-account__chevron { transition: none; } }
 
 /* The account menu (src/admin/components/Avatar.tsx): who is signed in, then the profile and sign-out. A portal on <body>,
@@ -1598,41 +1830,6 @@ html[dir='rtl'] .hc-logout svg { transform: scaleX(-1); }
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-/* Payload's own section cards under the dashboard: an index of every section, in even rows of quiet 44 px chips (two on a
-   phone) under small group headings with a hairline, so it reads as the back of the book rather than a second dashboard. */
-.dashboard .collections__wrap { gap: 0; }
-.dashboard .collections__group { gap: 0; }
-.dashboard .collections__card-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
-  gap: 8px;
-}
-@media (max-width: 599px) {
-  .dashboard .collections__card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.dashboard .collections__card-list .card {
-  min-height: 44px;
-  align-items: center;
-  padding: 6px 12px;
-  border-radius: 8px;
-  border-color: var(--theme-elevation-100);
-  background: var(--theme-elevation-0);
-  box-shadow: none;
-  &:hover { border-color: var(--hc-brand); background: var(--hc-brand-soft); }
-}
-.dashboard .collections__card-list .card__title {
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-.dashboard .collections__label {
-  margin-block: 16px 10px;
-  padding-block-start: 12px;
-  border-block-start: 1px solid var(--theme-elevation-150);
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--theme-elevation-750);
 }
 
 /* ── Rich-text body editor (src/admin/fields/HtmlField.tsx) ───────────────────────────────────────────── */
@@ -2250,3 +2447,64 @@ html[data-theme='dark'] .hc-serp-card__title {
 .hc-pw-toggle svg { inline-size: 20px; block-size: 20px; }
 .hc-pw-toggle:hover, .hc-pw-toggle[aria-pressed='true'] { color: var(--d-brand, #226a5a); }
 .hc-pw-toggle:focus-visible { outline: 2px solid var(--d-brand, #226a5a); outline-offset: -2px; }
+
+/* Settings → Backups (src/admin/components/BackupsPanel.tsx) */
+.hc-backups { max-inline-size: 60rem; padding-block: 1.5rem 3rem; display: grid; gap: 1rem; }
+.hc-backups__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.hc-backups__head h1 { margin: 0 0 0.25rem; }
+.hc-backups__head p { margin: 0; max-inline-size: 42rem; color: var(--theme-elevation-650); }
+.hc-backups__head .btn { margin: 0; }
+.hc-backups__status { min-block-size: 1.5em; margin: 0; font-weight: 600; }
+.hc-backups__status[data-kind='ok'] { color: var(--theme-success-650); }
+.hc-backups__status[data-kind='error'] { color: var(--theme-error-650); }
+.hc-backups__card { border: 1px solid var(--theme-elevation-150); border-radius: 12px; padding: 1rem 1.25rem; display: grid; gap: 0.85rem; background: var(--theme-elevation-0); }
+.hc-backups__card h2 { margin: 0; font-size: 1.15rem; }
+.hc-backups__card h2 small { font-weight: 400; color: var(--theme-elevation-500); }
+.hc-backups__field { display: grid; gap: 0.3rem; max-inline-size: 22rem; }
+.hc-backups__field input { padding: 0.55rem 0.7rem; border: 1px solid var(--theme-elevation-250); border-radius: 8px; background: var(--theme-input-bg); color: inherit; font: inherit; }
+.hc-backups__field input:focus-visible { outline: 2px solid var(--theme-success-500); outline-offset: 1px; }
+.hc-backups__field input:invalid { border-color: var(--theme-error-500); }
+.hc-backups__field small { color: var(--theme-elevation-500); }
+.hc-backups__check { display: flex; align-items: center; gap: 0.5rem; }
+.hc-backups__check input { inline-size: 1.1rem; block-size: 1.1rem; }
+.hc-backups__card .btn { justify-self: start; margin: 0; }
+.hc-backups__table { overflow-x: auto; }
+.hc-backups__table table { inline-size: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.hc-backups__table th, .hc-backups__table td { text-align: start; padding: 0.5rem 0.6rem; border-block-end: 1px solid var(--theme-elevation-100); white-space: nowrap; }
+.hc-backups__note { margin: 0; color: var(--theme-elevation-500); font-size: 0.9rem; }
+@media (max-width: 767px) {
+  .hc-backups__head .btn, .hc-backups__card .btn { inline-size: 100%; min-block-size: 44px; justify-content: center; }
+  .hc-backups__field { max-inline-size: none; }
+  .hc-backups__field input { min-block-size: 44px; }
+  .hc-backups__check { min-block-size: 44px; }
+}
+
+/* dashboard: «Waiting for the Center's review» (src/admin/center-review.ts), folded by default */
+.hc-review > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; border-radius: 8px; }
+.hc-review > summary::-webkit-details-marker { display: none; }
+.hc-review > summary::after { content: ''; inline-size: 0.55rem; block-size: 0.55rem; border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor; transform: rotate(45deg); margin-inline-start: auto; transition: transform 0.2s ease; }
+.hc-review[open] > summary::after { transform: rotate(-135deg); }
+.hc-review > summary:focus-visible { outline: 2px solid var(--theme-success-500); outline-offset: 2px; }
+.hc-review > summary h2 { margin: 0; display: inline-flex; align-items: center; gap: 0.5rem; }
+.hc-review__n { font-size: 0.8em; font-weight: 700; padding: 0.05rem 0.55rem; border-radius: 999px; background: var(--theme-warning-100, #fdf0d5); color: var(--theme-warning-800, #6b4a07); }
+.hc-review > p { margin-block: 0.5rem; }
+@media (prefers-reduced-motion: reduce) { .hc-review > summary::after { transition: none; } }
+
+/* dashboard: publishing activity chart (EditorialDashboard › ActivityChart). Three steps of the Center's green and gold, fine in both themes */
+.hc-dash { --hc-chart-1: #226a5a; --hc-chart-2: #c49952; --hc-chart-3: #7fb8a6; }
+html[data-theme='dark'] .hc-dash { --hc-chart-1: #4fae94; --hc-chart-2: #e0b96a; --hc-chart-3: #9ad3c2; }
+.hc-chart { margin: 0; border: 1px solid var(--theme-elevation-150); border-radius: 12px; padding: 0.9rem 1rem 0.75rem; background: var(--theme-elevation-0); }
+.hc-chart__plot { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0.35rem; align-items: end; block-size: 10rem; }
+.hc-chart__col { display: grid; grid-template-rows: auto 1fr auto; align-items: end; justify-items: center; block-size: 100%; min-inline-size: 0; }
+.hc-chart__bar { display: flex; flex-direction: column-reverse; inline-size: 100%; max-inline-size: 2.25rem; min-block-size: 2px; border-radius: 5px 5px 0 0; overflow: hidden; background: var(--theme-elevation-100); align-self: end; }
+.hc-chart__bar i { display: block; min-block-size: 2px; }
+.hc-chart [data-k='0'] { background: var(--hc-chart-1); }
+.hc-chart [data-k='1'] { background: var(--hc-chart-2); }
+.hc-chart [data-k='2'] { background: var(--hc-chart-3); }
+.hc-chart__v { font-size: 0.72rem; font-weight: 700; color: var(--theme-elevation-800); line-height: 1.4; }
+.hc-chart__m { font-size: 0.72rem; color: var(--theme-elevation-500); line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: clip; max-inline-size: 100%; }
+@media (prefers-reduced-motion: no-preference) { .hc-chart__bar { animation: hc-grow 0.6s ease-out both; transform-origin: bottom; } }
+@keyframes hc-grow { from { transform: scaleY(0); } }
+.hc-chart figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem 1rem; margin-block-start: 0.5rem; font-size: 0.85rem; color: var(--theme-elevation-500); }
+.hc-chart__legend { display: inline-flex; flex-wrap: wrap; gap: 0.75rem; }
+.hc-chart__legend i { display: inline-block; inline-size: 0.7rem; block-size: 0.7rem; border-radius: 3px; margin-inline-end: 0.3rem; vertical-align: -1px; }

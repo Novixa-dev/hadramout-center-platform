@@ -58,6 +58,9 @@ let current = '';
 function check(cond, name, detail = '') {
   results.push({ journey: current, ok: Boolean(cond), name, detail: cond ? '' : String(detail) });
   if (!cond) console.log(`  ✗ ${name}${detail ? ` — ${detail}` : ''}`);
+  // GitHub annotation: the failure and its detail in the run summary (readable without log access)
+  // on stderr: smoke-prod.sh keeps only the tail of stdout
+  if (!cond && process.env.GITHUB_ACTIONS) console.error(`::error title=admin-e2e::${`${current}: ${name} — ${detail}`.replace(/%/g, '%25').replace(/\r?\n/g, '%0A')}`);
 }
 
 // ── REST helpers (cookie sessions, the same API the admin uses) ──────────────────────────────────────────
@@ -71,7 +74,8 @@ const api = async (cookie, method, path, body) => {
   return { status: r.status, json: await r.json().catch(() => ({})) };
 };
 
-const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-first-run', '--disable-extensions', ...(process.env.CI || process.env.LH_NO_SANDBOX ? ['--no-sandbox', '--disable-dev-shm-usage'] : [])] });
+// real scrollbars, as CI's Chrome draws them (Puppeteer hides them by default, which hid a tablet overflow locally)
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true, ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--no-first-run', '--disable-extensions', ...(process.env.CI || process.env.LH_NO_SANDBOX ? ['--no-sandbox', '--disable-dev-shm-usage'] : [])] });
 
 async function journey(name, fn, viewport = { width: 1366, height: 900 }) {
   current = name;
@@ -153,16 +157,16 @@ await journey('admin dashboard numbers and language switch', async (page) => {
   await signIn(page, ADMIN);
   check(page.url().replace(/\/$/, '').endsWith('/admin'), 'signed in to the dashboard', page.url());
   check(Boolean(await page.$('.hc-dash')), 'the editorial dashboard renders');
-  const rows = await page.$$eval('.hc-table tbody tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('th, td')].map((c) => c.textContent.trim())));
+  const card = (slug) => page.$eval(`.hc-card[data-section="${slug}"]`, (c) => ({ published: Number(c.dataset.published), drafts: Number(c.dataset.drafts), shown: Number(c.querySelector('.hc-card__n').textContent.replace(/\D/g, '')) })).catch(() => null);
   const expected = await countOf('articles', '&where[status][equals]=published');
-  const articles = rows.find((r) => r[0] === 'المقالات والدراسات');
-  check(articles && Number(articles[1].replace(/\D/g, '')) === expected, 'published article count equals the database', `${articles?.[1]} vs ${expected}`);
+  const articles = await card('articles');
+  check(articles?.published === expected && articles?.shown === expected, 'published article count equals the database', `${articles?.shown} vs ${expected}`);
   const drafts = await countOf('news', '&where[status][equals]=draft');
-  const news = rows.find((r) => r[0] === 'الأخبار');
-  check(news && Number(news[2].replace(/\D/g, '') || 0) === drafts, 'news draft count equals the database', `${news?.[2]} vs ${drafts}`);
+  check((await card('news'))?.drafts === drafts, 'news draft count equals the database', drafts);
+  check(!(await page.$('.hc-dash-page ~ * .collections__card-list, .collections__card-list')), "Payload's own card list is gone: every section appears once");
   const uncategorised = await countOf('articles', '&where[status][equals]=published&where[category][exists]=false');
-  // a queue with something new is a row with its count; an empty one is named in the quiet line with data-count="0"
-  const shown = await page.$eval('.hc-dash [data-key="uncat"]', (a) => Number(a.dataset.count)).catch(() => null);
+  // a queue with something new is a row with its count; an empty one is not listed
+  const shown = await page.$eval('.hc-dash [data-key="uncat"]', (a) => Number(a.dataset.count)).catch(() => 0);
   check(shown === uncategorised, 'uncategorised-articles count equals the database', `${shown} vs ${uncategorised}`);
   const line = await page.$eval('.hc-mast__line', (p) => p.textContent).catch(() => '');
   check(/ينتظرك|لا شيء ينتظرك/.test(line), 'the masthead says how much is waiting', line);
@@ -332,7 +336,7 @@ await journey('reviewer: translations only', async (page) => {
   check(after.status === 'published' && after.title === before, 'a reviewer cannot unpublish or change the Arabic original', `${pub.status} ${after.status} ${after.title?.slice(0, 30)}`);
   await signIn(page, REVIEWER);
   check((await page.$eval('.hc-badge', (b) => b.textContent)) === 'مراجع ترجمة', 'the dashboard shows the reviewer role');
-  check(!(await page.$('.hc-add')), 'reviewers get no "add" buttons');
+  check(!(await page.$('.hc-add, .hc-launch a')), 'reviewers get no "add" buttons');
   await go(page, `/admin/collections/articles/${target.id}`);
   await page.waitForSelector('.hc-ed-field');
   check(Boolean(await page.$('.hc-ed-field.read-only')) && (await page.$eval('.hc-ed .ProseMirror', (e) => e.getAttribute('contenteditable'))) === 'false', 'the Arabic body is read-only for a reviewer');
@@ -345,10 +349,24 @@ await journey('reviewer: translations only', async (page) => {
 // 6 ── phone layouts ───────────────────────────────────────────────────────────────────────────────────
 await journey('phone: no overflow, header controls do not overlap', async (page) => {
   await signIn(page, ADMIN);
+  // the bottom bar: five places within the thumb's reach, a sheet of things to create, out of the way while typing
+  await page.waitForSelector('.hc-dock', { timeout: 15000 }).catch(() => undefined);
+  const dock = await page.$$eval('.hc-dock > *', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, bottom: r.bottom }; })).catch(() => []);
+  check(dock.length === 5 && dock.every((d) => d.w >= 44 && d.h >= 44 && d.bottom <= 844), 'the bottom bar has five full-size targets on screen', JSON.stringify(dock));
+  await page.click('.hc-dock__create');
+  await sleep(300);
+  check((await page.$$eval('.hc-sheet[open] .hc-launch a', (as) => as.length)) === 8, 'the bar opens the create sheet');
+  await page.keyboard.press('Escape');
+  await sleep(200);
+  check(!(await page.$('.hc-sheet[open]')), 'Escape closes it');
+  await go(page, '/admin/collections/news/create');
+  await page.waitForSelector('#field-title');
+  await page.focus('#field-title');
+  check((await page.$eval('.hc-dock', (d) => getComputedStyle(d).display)) === 'none', 'the bar steps aside while typing');
   const bad = [];
   for (const lang of ['ar', 'en']) {
     await page.setCookie({ name: 'payload-lng', value: lang, url: base });
-    for (const p of ['/admin', '/admin/collections/articles', '/admin/collections/articles/1', '/admin/account']) {
+    for (const p of ['/admin', '/admin/collections/articles', '/admin/collections/articles/1', '/admin/account', '/admin/collections/users', '/admin/collections/news', '/admin/collections/media', '/admin/backups', '/admin/globals/settings']) {
       try {
         await go(page, p);
       } catch (e) {
@@ -356,7 +374,9 @@ await journey('phone: no overflow, header controls do not overlap', async (page)
         continue;
       }
       const r = await page.evaluate(() => {
-        const over = document.documentElement.scrollWidth - window.innerWidth;
+        // against the device width, not innerWidth: a phone's layout viewport grows to fit content that overflows it, so
+        // innerWidth grew with the overflow and this check could never fail (a 422 px list page passed on a 390 px phone)
+        const over = document.documentElement.scrollWidth - 390;
         const box = (s) => document.querySelector(s)?.getBoundingClientRect();
         const loc = box('.app-header__localizer .localizer-button');
         const nav = box('.app-header__step-nav-wrapper'); // the visible (clipping) box of the breadcrumb
@@ -367,8 +387,198 @@ await journey('phone: no overflow, header controls do not overlap', async (page)
       if (r.overlap) bad.push(`${lang} ${p}: language picker covers the breadcrumb`);
     }
   }
-  check(bad.length === 0, 'dashboard, list, edit and account fit a 390 px phone in Arabic and English', bad.join(' | '));
+  check(bad.length === 0, 'dashboard, lists, edit, account, backups and settings fit a 390 px phone in Arabic and English', bad.join(' | '));
 }, { width: 390, height: 844, isMobile: true, hasTouch: true });
+
+// 6b ── the sections menu as a phone drawer, in both directions ───────────────────────────────────────────
+const PHONE = { width: 390, height: 844, isMobile: true, hasTouch: true };
+const drawerState = (page) => page.evaluate(() => {
+  const nav = document.querySelector('.nav');
+  const r = nav?.getBoundingClientRect();
+  const wrap = document.querySelector('.template-default__wrap')?.getBoundingClientRect();
+  const cs = nav && getComputedStyle(nav);
+  return {
+    open: Boolean(nav?.classList.contains('nav--nav-open')),
+    visible: cs?.visibility === 'visible',
+    left: Math.round(r?.left ?? -1), right: Math.round(r?.right ?? -1), width: Math.round(r?.width ?? 0), height: Math.round(r?.height ?? 0),
+    links: [...(nav?.querySelectorAll('a.nav__link') ?? [])].filter((a) => { const b = a.getBoundingClientRect(); return b.width > 0 && b.left >= 0 && b.right <= 390; }).length,
+    pageWidth: Math.round(wrap?.width ?? 0),
+    scrim: Boolean(document.querySelector('.hc-scrim')),
+    inert: Boolean(document.querySelector('.template-default__wrap')?.inert),
+    focusInNav: Boolean(document.activeElement?.closest('.nav')),
+    scrollLocked: getComputedStyle(document.documentElement).overflow === 'hidden',
+    docWidth: document.documentElement.scrollWidth,
+  };
+});
+// waits for the drawer to open or close and its 0.26 s slide to settle (CI machines are slower than a laptop)
+const drawerSettled = async (page, open) => {
+  await page.waitForFunction((want) => {
+    const nav = document.querySelector('.nav');
+    if (!nav || nav.classList.contains('nav--nav-open') !== want) return false;
+    const r = nav.getBoundingClientRect();
+    const onScreen = r.left >= -1 && r.right <= window.innerWidth + 1;
+    return want ? onScreen && getComputedStyle(nav).transform === 'none' : !onScreen || getComputedStyle(nav).visibility === 'hidden';
+  }, { timeout: 15000 }, open).catch(() => undefined);
+  if (open) await page.waitForFunction(() => Boolean(document.activeElement?.closest('.nav')), { timeout: 3000 }).catch(() => undefined);
+  await sleep(100);
+};
+for (const lang of ['ar', 'en']) {
+  await journey(`phone menu drawer (${lang})`, async (page) => {
+    const problems = watchErrors(page);
+    await signIn(page, ADMIN, lang);
+    await page.waitForSelector('.hc-dock');
+    let s = await drawerState(page);
+    check(!s.open && !s.visible && s.pageWidth === 390, 'closed: the menu is hidden and the page has the full width', JSON.stringify(s));
+    // from the bottom bar
+    await page.click('.hc-dock button[aria-expanded]');
+    await drawerSettled(page, true);
+    s = await drawerState(page);
+    check(s.open && s.visible, 'the bar\'s «sections» button opens the menu', JSON.stringify(s));
+    check(s.left >= 0 && s.right <= 390 && s.width >= 280 && s.width < 390 && s.height >= 840, 'the drawer is on screen, full height, narrower than the phone', JSON.stringify(s));
+    check(lang === 'ar' ? s.right === 390 : s.left === 0, `it slides in from the ${lang === 'ar' ? 'right (Arabic)' : 'left (English)'}, the side of the ☰ button`, `${s.left}..${s.right}`);
+    check(s.links >= 10, 'the section links are visible inside it', s.links);
+    check(s.pageWidth === 390, 'the page behind keeps its width (not squeezed)', s.pageWidth);
+    check(s.scrim && s.inert && s.scrollLocked, 'a backdrop covers the page, which neither scrolls nor takes focus', JSON.stringify(s));
+    check(s.focusInNav, 'focus moves into the menu');
+    check(s.docWidth <= 390, 'no sideways scroll while it is open', s.docWidth);
+    const hits = await page.evaluate(() => {
+      const link = document.querySelector('.nav a.nav__link[href$="/collections/articles"]')?.getBoundingClientRect();
+      const at = (x, y) => document.elementFromPoint(x, y);
+      return {
+        link: link ? Boolean(at(link.left + link.width / 2, link.top + link.height / 2)?.closest('.nav')) : false,
+        page: Boolean(at(document.documentElement.dir === 'rtl' || document.documentElement.dir === 'RTL' ? 20 : 370, 400)?.closest('.hc-scrim')),
+        bar: getComputedStyle(document.querySelector('.hc-dock')).display,
+      };
+    });
+    check(hits.link, 'the drawer is above its backdrop (its links take the tap)', JSON.stringify(hits));
+    check(hits.page && hits.bar === 'none', 'the backdrop takes taps beside it and the bottom bar steps aside', JSON.stringify(hits));
+    await page.keyboard.press('Escape');
+    await drawerSettled(page, false);
+    s = await drawerState(page);
+    check(!s.open && !s.scrim && !s.inert && !s.scrollLocked, 'Escape closes it and frees the page', JSON.stringify(s));
+    // from the header ☰, closed by the backdrop
+    await page.click('.app-header__mobile-nav-toggler');
+    await drawerSettled(page, true);
+    check((await drawerState(page)).open, 'the header ☰ opens it too');
+    await page.mouse.click(lang === 'ar' ? 20 : 370, 400);
+    await drawerSettled(page, false);
+    check(!(await drawerState(page)).open, 'tapping the backdrop closes it');
+    // the ✕ inside the drawer
+    await page.click('.hc-dock button[aria-expanded]');
+    await drawerSettled(page, true);
+    await page.click('.nav__mobile-close');
+    await drawerSettled(page, false);
+    check(!(await drawerState(page)).open, 'the ✕ in the drawer closes it');
+    // following a link navigates and closes it
+    await page.click('.hc-dock button[aria-expanded]');
+    await drawerSettled(page, true);
+    await Promise.all([page.waitForFunction(() => location.pathname.endsWith('/collections/articles'), { timeout: 30000 }), page.click('.nav a.nav__link[href$="/collections/articles"]')]);
+    await drawerSettled(page, false);
+    s = await drawerState(page);
+    check(!s.open && s.pageWidth === 390, 'a link opens its section and the drawer closes', JSON.stringify(s));
+    check(problems.length === 0, 'no console errors or failed requests', problems.slice(0, 3).join(' | '));
+  }, PHONE);
+}
+
+// 6c ── lists as cards, the backups page on a phone, header controls apart ───────────────────────────────────
+await journey('phone: list cards, backups page, header controls', async (page) => {
+  await signIn(page, ADMIN);
+  await go(page, '/admin/collections/articles');
+  await page.waitForSelector('.table tbody tr');
+  const cards = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('.collection-list .table tbody tr')];
+    const head = document.querySelector('.collection-list .table thead');
+    return {
+      n: rows.length,
+      head: head ? getComputedStyle(head).display : 'none',
+      grid: rows.every((r) => getComputedStyle(r).display === 'grid'),
+      inside: rows.every((r) => { const b = r.getBoundingClientRect(); return b.left >= 0 && b.right <= 390; }),
+      title: rows.every((r) => (r.querySelector('td.cell-title a')?.textContent ?? '').trim().length > 0),
+      check: rows.every((r) => { const c = r.querySelector('.cell-_select input')?.getBoundingClientRect(); return c && c.width > 0; }),
+    };
+  });
+  check(cards.n > 0 && cards.head === 'none' && cards.grid, 'a list is a column of cards (no table header) on a phone', JSON.stringify(cards));
+  check(cards.inside, 'every card fits the screen');
+  check(cards.title && cards.check, 'each card has its title and a working checkbox', JSON.stringify(cards));
+  const href = await page.$eval('.table tbody tr td.cell-title a', (a) => a.getAttribute('href'));
+  const box = await page.$eval('.table tbody tr', (r) => { const b = r.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.bottom - 10 }; });
+  await Promise.all([page.waitForFunction((h) => location.pathname === h, { timeout: 30000 }, href), page.mouse.click(box.x, box.y)]);
+  check(page.url().endsWith(href), 'tapping anywhere on a card opens the document', page.url());
+  await go(page, '/admin/collections/articles');
+  await page.waitForSelector('.table tbody tr .cell-_select input');
+  await page.click('.table tbody tr .cell-_select input');
+  await page.waitForFunction(() => document.querySelector('.table tbody tr .cell-_select input')?.checked, { timeout: 5000 }).catch(() => undefined);
+  check(page.url().includes('/collections/articles') && !/\/articles\/\d+/.test(page.url()) && (await page.$eval('.table tbody tr .cell-_select input', (i) => i.checked)), 'the checkbox selects the row without opening it', page.url());
+
+  await go(page, '/admin/backups');
+  await page.waitForSelector('.hc-backups');
+  await page.waitForSelector('.hc-dock', { timeout: 15000 }).catch(() => undefined); // mounted after hydration
+  const bk = await page.evaluate(() => ({
+    dock: Boolean(document.querySelector('.hc-dock')),
+    bell: Boolean(document.querySelector('.hc-bell__btn')),
+    small: [...document.querySelectorAll('.hc-backups .btn, .hc-backups input:not([type=checkbox])')].map((e) => Math.round(e.getBoundingClientRect().height)).filter((h) => h < 44),
+  }));
+  check(bk.dock && bk.bell, 'the backups page has the bottom bar and the header controls like every page', JSON.stringify(bk));
+  check(bk.small.length === 0, 'its buttons and fields are full-size touch targets', JSON.stringify(bk.small));
+
+  for (const p of ['/admin', '/admin/collections/articles', '/admin/backups']) {
+    await go(page, p);
+    await page.waitForSelector('.hc-dock', { timeout: 15000 }).catch(() => undefined);
+    await sleep(300);
+    const clash = await page.evaluate(() => {
+      const boxes = ['.app-header__mobile-nav-toggler', '.hc-actions__lang', '.hc-bell__btn', '.app-header__localizer .localizer-button', '.app-header__account']
+        .map((s) => [s, document.querySelector(s)?.getBoundingClientRect()]).filter(([, b]) => b && b.width > 0);
+      const out = [];
+      for (let i = 0; i < boxes.length; i++) {
+        const [, b] = boxes[i];
+        if (b.left < 0 || b.right > 390) out.push(`${boxes[i][0]} off screen`);
+        for (let j = i + 1; j < boxes.length; j++) { const [, c] = boxes[j]; if (b.left < c.right - 1 && c.left < b.right - 1 && b.top < c.bottom - 1 && c.top < b.bottom - 1) out.push(`${boxes[i][0]} × ${boxes[j][0]}`); }
+      }
+      return out;
+    });
+    check(clash.length === 0, `${p}: the header controls are on screen and do not overlap`, clash.join(', '));
+  }
+}, PHONE);
+
+// 6d ── tablet and desktop keep the sidebar beside the page ───────────────────────────────────────────────
+await journey('tablet and desktop: the sidebar sits beside the page', async (page) => {
+  await signIn(page, ADMIN);
+  for (const width of [820, 1366]) {
+    await page.setViewport({ width, height: 900 });
+    await go(page, '/admin');
+    await page.waitForSelector('.nav.nav--nav-hydrated', { timeout: 15000 }).catch(() => undefined);
+    await sleep(500); // the saved open/closed preference arrives asynchronously
+    if (!(await page.$('.nav.nav--nav-open'))) {
+      await page.click('.template-default__nav-toggler, .app-header__mobile-nav-toggler').catch(() => undefined);
+      await page.waitForSelector('.nav.nav--nav-open', { timeout: 10000 }).catch(() => undefined);
+      await sleep(400); // the grid column animates open
+    }
+    const s = await page.evaluate(() => {
+      const nav = document.querySelector('.nav'); const r = nav.getBoundingClientRect();
+      const w = document.querySelector('.template-default__wrap').getBoundingClientRect();
+      // clientWidth: the window less a classic scrollbar (CI's Chrome draws one, 15 px; a laptop's often overlays it)
+      return { pos: getComputedStyle(nav).position, open: nav.classList.contains('nav--nav-open'), nav: Math.round(r.width), page: Math.round(w.width), room: document.documentElement.clientWidth, doc: document.documentElement.scrollWidth, dock: getComputedStyle(document.querySelector('.hc-dock') ?? document.body).display };
+    });
+    check(s.open && s.pos !== 'fixed' && s.nav > 150 && s.page >= s.room - s.nav - 2 && s.doc <= s.room, `${width} px: the open sidebar is a column beside the page, which keeps the rest of the width`, JSON.stringify(s));
+    check(s.dock === 'none', `${width} px: no phone bar`, s.dock);
+  }
+  // with the sidebar open a tablet leaves the page ~530 px: nothing may push past it
+  await page.setViewport({ width: 820, height: 900 });
+  const over = [];
+  for (const p of ['/admin/collections/articles', '/admin/collections/articles/1', '/admin/collections/users', '/admin/backups', '/admin/account']) {
+    await go(page, p);
+    await page.waitForSelector('.nav.nav--nav-hydrated', { timeout: 15000 }).catch(() => undefined);
+    await sleep(500);
+    if (!(await page.$('.nav.nav--nav-open'))) {
+      await page.click('.template-default__nav-toggler, .app-header__mobile-nav-toggler').catch(() => undefined);
+      await page.waitForSelector('.nav.nav--nav-open', { timeout: 10000 }).catch(() => undefined);
+      await sleep(400);
+    }
+    const r = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, room: document.documentElement.clientWidth }));
+    if (r.doc > r.room) over.push(`${p}: ${r.doc - r.room}px`);
+  }
+  check(over.length === 0, '820 px with the sidebar open: lists, edit, users, backups and account do not scroll sideways', over.join(', '));
+});
 
 // 7 ── sign-out ────────────────────────────────────────────────────────────────────────────────────────
 await journey('sign-out ends the session', async (page) => {

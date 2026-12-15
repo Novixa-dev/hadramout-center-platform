@@ -106,7 +106,7 @@ export function cleanLegacyBody(el: HTMLElement): HTMLElement {
 const DATELINE = /^[\u0600-\u06FF\s]{2,25}\s*\/\s*[\u0600-\u06FF\s]{2,30}$/;
 
 /** First short "المكلا / إعلام المركز" line becomes a field instead of body text. */
-function takeDateline(el: HTMLElement): string {
+export function takeDateline(el: HTMLElement): string {
   const first = el.querySelector('p');
   if (!first) return '';
   const t = sanitizeText(first.text);

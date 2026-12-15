@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload';
-import { cleanBody, contentAccess, L, lockForReviewers, localizedText, titleText } from './shared.ts';
+import { DAY_PICKER, cleanBody, contentAccess, L, lockForReviewers, localizedText, titleText } from './shared.ts';
 import { revalidateSite } from '../hooks/revalidate.ts';
 import { PAGE_BLOCKS } from './page-blocks.ts';
 
@@ -9,7 +9,6 @@ export const Pages: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', 'status', 'navPlacement', 'updatedAt'],
-    group: L('المحتوى', 'Content'),
     preview: (doc, { locale }) => {
       const lang = locale || 'ar';
       const slug = (doc as { slug?: string })?.slug;
@@ -50,7 +49,7 @@ export const Pages: CollectionConfig = {
             {
               name: 'aiEditorialBar',
               type: 'ui',
-              label: L('أدوات المساعد التحريري والذكاء الاصطناعي', 'Editorial AI & Smart Assistant Tools'),
+              label: L('أدوات التحرير', 'Editing tools'),
               admin: {
                 components: { Field: '/admin/fields/AiEditorialBar#AiEditorialBar' },
               },
@@ -304,7 +303,7 @@ export const Pages: CollectionConfig = {
       name: 'publishedAt',
       type: 'date',
       label: L('تاريخ النشر', 'Publication Date'),
-      admin: { position: 'sidebar', date: { pickerAppearance: 'dayOnly', displayFormat: 'yyyy-MM-dd' } },
+      admin: { position: 'sidebar', date: DAY_PICKER },
     },
     {
       name: 'scheduledPublish',
