@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SITE_URL: ${{ vars.SITE_URL || 'https://hadramout.center' }}
+  SITE_URL: ${{ vars.SITE_URL || 'https://hadramout-center.novixa.dev' }}
   EXPECT: ${{ vars.LIVE_EXPECT || 'staging' }}
 
 jobs:
