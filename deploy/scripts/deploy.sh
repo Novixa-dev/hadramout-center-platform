@@ -34,12 +34,16 @@ elif docker compose ps -q app 2>/dev/null | grep -q .; then
   ./scripts/backup.sh pre-deploy || { echo "✗ pre-deploy backup failed — aborting; the live site was NOT touched."; exit 1; }
 fi
 
-# ── the mailcow nginx must already proxy to this container on :3000 (otherwise switching = 502) ──
+# ── ensure mailcow nginx has up-to-date upstreams (production, staging, docs) ────────────────
 MAILCOW_NGINX="$(docker ps --filter label=com.docker.compose.service=nginx-mailcow --format '{{.Names}}' | head -n1)"
-if [ -n "$MAILCOW_NGINX" ] && ! docker exec "$MAILCOW_NGINX" grep -q 'hadramout-center-app:3000' /etc/nginx/conf.d/hadramout-center.conf 2>/dev/null; then
+if [ -n "$MAILCOW_NGINX" ] && {
+  ! docker exec "$MAILCOW_NGINX" grep -q 'hadramout-center-app:3000' /etc/nginx/conf.d/hadramout-center/proxy.inc 2>/dev/null ||
+  ! docker exec "$MAILCOW_NGINX" grep -q 'hadramout-center-staging-app:3000' /etc/nginx/conf.d/hadramout-center/proxy.inc 2>/dev/null ||
+  ! docker exec "$MAILCOW_NGINX" grep -q 'hadramout-center-docs-app:8080' /etc/nginx/conf.d/hadramout-center/proxy.inc 2>/dev/null
+}; then
   echo "→ updating the nginx site block (server-setup.sh)"
   if [ "$(id -u)" = 0 ]; then SUDO=""; elif sudo -n true 2>/dev/null; then SUDO="sudo"; else
-    echo "✗ nginx still points at the old container. Run once as root:  bash $(pwd)/server/server-setup.sh   (the live site was NOT touched)"; exit 1
+    echo "✗ nginx config is outdated. Run once as root:  bash $(pwd)/server/server-setup.sh   (the live site was NOT touched)"; exit 1
   fi
   $SUDO bash server/server-setup.sh
 fi

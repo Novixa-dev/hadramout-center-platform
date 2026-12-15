@@ -34,6 +34,8 @@ client_max_body_size 100m;   # admin uploads: an issue of the magazine is a PDF 
 # answers 502 instead).
 resolver 127.0.0.11 valid=10s ipv6=off;
 set $hadramout_center_app http://hadramout-center-app:3000;
+set $hadramout_center_staging_app http://hadramout-center-staging-app:3000;
+set $hadramout_center_docs_app http://hadramout-center-docs-app:8080;
 
 proxy_http_version 1.1;
 proxy_set_header Connection        "";
