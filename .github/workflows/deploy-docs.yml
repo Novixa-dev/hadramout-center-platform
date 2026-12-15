@@ -1,0 +1,165 @@
+name: Deploy Documentation
+
+# Builds the standalone bilingual documentation site (HTML + search + PDFs + sitemap)
+# into a lightweight nginx:1.27-alpine image, ships it over SSH to /opt/hadramout-center-docs,
+# and updates ONLY hadramout-center-docs-app (internal port 8080).
+on:
+  push:
+    branches: [docs]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Roll back docs to an already-loaded image tag (e.g. sha-1a2b3c4); skips build"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-server
+  cancel-in-progress: false
+
+env:
+  SITE_URL: ${{ vars.DOCS_SITE_URL || 'https://docs.hadramout.center' }}
+  APP_DIR: /opt/hadramout-center-docs
+  IMAGE: hadramout-center-docs
+  HOST_KEY_FINGERPRINT: SHA256:d+JQJVamnSYO2Wv/XHo9I3hGEp/id9TRXM27+QI6pTU
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: docs
+      url: ${{ vars.DOCS_SITE_URL || 'https://docs.hadramout.center' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+
+      - name: Resolve tag
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            [[ "$INPUT_TAG" =~ ^sha-[0-9a-f]{7,40}$ ]] || { echo "::error::tag must look like sha-1a2b3c4"; exit 1; }
+            TAG="$INPUT_TAG"
+          else TAG="sha-${GITHUB_SHA::7}"; fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ github.event.inputs.tag == '' }}
+        with: { node-version: 24, check-latest: true, cache: npm }
+
+      - name: Install docs build dependencies
+        if: ${{ github.event.inputs.tag == '' }}
+        run: npm ci
+
+      - name: Build static documentation site and PDFs
+        if: ${{ github.event.inputs.tag == '' }}
+        run: |
+          CHROME="$(command -v google-chrome || command -v chromium-browser || command -v chromium || true)"
+          if [ -n "$CHROME" ]; then
+            CHROME_PATH="$CHROME" npm run build:pdf
+          else
+            npm run build
+          fi
+          test -f dist/index.html
+          test -f dist/ar/index.html
+          test -f dist/en/index.html
+          test -f dist/ar/search.json
+          test -f dist/en/search.json
+          test -f dist/sitemap.xml
+          test -f dist/robots.txt
+          test -f dist/404.html
+          if [ -n "$CHROME" ]; then
+            test -s dist/ar/hadramout-platform-book-ar.pdf
+            test -s dist/en/hadramout-platform-book-en.pdf
+          fi
+
+      - name: Verify deployment secrets
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          missing=0
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY; do
+            if [ -z "${!name}" ]; then echo "::error::Missing secret for docs: $name"; missing=1; fi
+          done
+          exit $missing
+
+      - name: Configure SSH (pinned host key)
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' | sed '/^[[:space:]]*$/d' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null || { echo "::error::DEPLOY_SSH_KEY is not a valid private key"; exit 1; }
+          ssh-keyscan -t ed25519 "$DEPLOY_HOST" 2>/dev/null > ~/.ssh/known_hosts
+          scanned=$(ssh-keygen -lf ~/.ssh/known_hosts | awk '{print $2}')
+          if [ "$scanned" != "$HOST_KEY_FINGERPRINT" ]; then echo "::error::Host key mismatch: got '${scanned}'"; exit 1; fi
+          chmod 644 ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes "${DEPLOY_USER}@${DEPLOY_HOST}" true \
+            || { echo "::error::SSH login failed"; exit 1; }
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: ${{ github.event.inputs.tag == '' }}
+
+      - name: Build docs Docker image
+        if: ${{ github.event.inputs.tag == '' }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGE }}:${{ env.TAG }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Ship docs image
+        if: ${{ github.event.inputs.tag == '' }}
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          SSH="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes"
+          docker save "${IMAGE}:${TAG}" | gzip | $SSH "${DEPLOY_USER}@${DEPLOY_HOST}" "gunzip | docker load"
+
+      - name: Upload docs deploy files
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          SSH="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes"
+          $SSH "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p '${APP_DIR}/scripts'"
+          rsync -az -e "$SSH" docker-compose.yml "${DEPLOY_USER}@${DEPLOY_HOST}:${APP_DIR}/docker-compose.yml"
+          rsync -az -e "$SSH" scripts/ "${DEPLOY_USER}@${DEPLOY_HOST}:${APP_DIR}/scripts/"
+
+      - name: Deploy docs container
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "cd '${APP_DIR}' && chmod +x scripts/*.sh && ./scripts/deploy-docs.sh '${IMAGE}:${TAG}'"
+
+      - name: Public verification
+        run: |
+          for i in 1 2 3 4 5 6; do
+            if curl -fsSL "${SITE_URL}/healthz" | grep -q '^ok$'; then
+              curl -fsSI "${SITE_URL}/ar/index.html" >/dev/null
+              curl -fsSI "${SITE_URL}/en/index.html" >/dev/null
+              curl -fsSI "${SITE_URL}/sitemap.xml" >/dev/null
+              curl -fsSI "${SITE_URL}/robots.txt" >/dev/null
+              echo "Live: ${SITE_URL}"
+              exit 0
+            fi
+            echo "Attempt $i failed — retrying..."; sleep 10
+          done
+          echo "::error::${SITE_URL} verification failed"; exit 1
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
