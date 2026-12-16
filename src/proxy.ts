@@ -10,7 +10,7 @@ import { STAGING_ROBOTS_HEADER, isProductionSite } from './lib/site-env.ts';
  *  - legacy URLs (/articles/9597 …) → internal redirect handler that maps old ids
  * Admin, API, assets and SEO files are left alone.
  */
-const SKIP = /^\/(admin|api|_next|brand|icons|fonts|og|feeds|sitemap|robots|llms\.txt|manifest|sw\.js|healthz|legacy|favicon|media)/;
+const SKIP = /^\/(admin|api|_next|brand|icons|fonts|og|feeds|sitemap|robots|llms\.txt|google[a-f0-9]+\.html|manifest|sw\.js|healthz|legacy|favicon|media)/;
 const ADMIN_LANG_COOKIE = 'payload-lng';
 const LEGACY = /^\/(news|articles|books|magazines|events|forum|videos)\/(\d+)\/?$/;
 const LEGACY_LIST = /^\/(news|articles|books|magazines|events|forum|videos|about)\/?$/;
