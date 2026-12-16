@@ -12,7 +12,7 @@
  *   - Downloadable A4 PDFs (ar/hadramout-platform-book-ar.pdf, en/hadramout-platform-book-en.pdf)
  *   - Multilingual sitemap.xml (with xhtml:link hreflang), robots.txt, site.webmanifest, llms.txt, 404.html
  */
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LANGS } from './lib/config.mjs';
@@ -38,6 +38,7 @@ const today = new Date().toISOString().slice(0, 10);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'assets'), { recursive: true });
 cpSync(join(here, 'assets'), join(out, 'assets'), { recursive: true });
+if (existsSync(join(here, 'static'))) cpSync(join(here, 'static'), out, { recursive: true });
 
 const chaptersByLang = {};
 

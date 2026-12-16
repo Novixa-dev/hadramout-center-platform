@@ -136,7 +136,7 @@ jobs:
         run: |
           for i in 1 2 3 4 5 6; do
             if curl -fsSL "${SITE_URL}/healthz" | grep -q '^ok$'; then
-              for p in /ar/ /en/ /assets/og-ar.png /assets/og-en.png /ar/hadramout-platform-book-ar.pdf /en/hadramout-platform-book-en.pdf /sitemap.xml /robots.txt /site.webmanifest /llms.txt; do
+              for p in /ar/ /en/ /assets/og-ar.png /assets/og-en.png /ar/hadramout-platform-book-ar.pdf /en/hadramout-platform-book-en.pdf /sitemap.xml /robots.txt /site.webmanifest /llms.txt /google1663934f08e08182.html; do
                 curl -fsSI "${SITE_URL}${p}" >/dev/null || { echo "::error::Missing ${SITE_URL}${p}"; exit 1; }
               done
               echo "Live & verified: ${SITE_URL}"
