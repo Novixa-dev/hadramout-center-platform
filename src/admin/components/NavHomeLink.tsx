@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useTranslation } from '@payloadcms/ui';
 import { Icon } from '../icons.tsx';
 import { NavInbox } from './Notifications.tsx';
+import { NavSearch } from './NavSearch.tsx';
 
 export const NavHomeLink: React.FC = () => {
   const { i18n } = useTranslation();
@@ -27,15 +28,16 @@ export const NavHomeLink: React.FC = () => {
         </span>
       </div>
       <div className="hc-nav-home">
-      <Link
-        href="/admin"
-        className={`hc-nav-home__link ${isHome ? 'active' : ''}`}
-        aria-current={isHome ? 'page' : undefined}
-      >
-        <span className="hc-nav-home__icon"><Icon name="home" /></span>
-        <span className="hc-nav-home__label">{label}</span>
-      </Link>
-      <NavInbox />
+        <NavSearch />
+        <Link
+          href="/admin"
+          className={`hc-nav-home__link ${isHome ? 'active' : ''}`}
+          aria-current={isHome ? 'page' : undefined}
+        >
+          <span className="hc-nav-home__icon"><Icon name="home" /></span>
+          <span className="hc-nav-home__label">{label}</span>
+        </Link>
+        <NavInbox />
       </div>
     </>
   );

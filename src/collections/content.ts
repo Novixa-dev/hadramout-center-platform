@@ -252,8 +252,20 @@ const eventFields: Field[] = [
       titleText('title', L('عنوان البحث أو الورقة', 'Paper Title'), { required: true }),
       localizedText('researcher', L('الباحث / المحاضر', 'Researcher / Author'), { required: true }),
       { name: 'abstract', type: 'textarea', localized: true, label: L('الملخص العلمي', 'Abstract') },
-      { name: 'file', type: 'upload', relationTo: 'media', label: L('ملف البحث (PDF)', 'Paper File (PDF)') },
-      { name: 'fileUrl', type: 'text', label: L('أو رابط ملف خارجي', 'Direct File URL') },
+      {
+        name: 'file',
+        type: 'upload',
+        relationTo: 'media',
+        label: L('ملف البحث (PDF)', 'Paper File (PDF)'),
+        filterOptions: (): Where => ({ mimeType: { equals: 'application/pdf' } }),
+        admin: { description: L('ارفع ملف البحث بصيغة PDF مباشرة من جهازك (حتى 100 ميغابايت).', 'Upload the research paper PDF directly from your device (up to 100 MB).') },
+      },
+      {
+        name: 'fileUrl',
+        type: 'text',
+        label: L('أو رابط ملف PDF / مقال منشور', 'Direct PDF URL or Published Article Path'),
+        admin: { description: L('رابط PDF مباشر أو مسار مقال منشور في الموقع مثل /articles/498.', 'Direct PDF link or an internal article path such as /articles/498.') },
+      },
     ],
   },
 ];
