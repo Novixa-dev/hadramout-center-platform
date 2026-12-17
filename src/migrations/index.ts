@@ -29,6 +29,7 @@ import * as migration_20261211_141002_meeting_2026_11_28 from './20261211_141002
 import * as migration_20261211_150000_legacy_database from './20261211_150000_legacy_database';
 import * as migration_20261214_120000_legacy_database_sync from './20261214_120000_legacy_database_sync';
 import * as migration_20261214_130000_legacy_datelines from './20261214_130000_legacy_datelines';
+import * as migration_20261218_120000_link_event_paper_attachments from './20261218_120000_link_event_paper_attachments';
 
 export const migrations = [
   {
@@ -185,5 +186,10 @@ export const migrations = [
     up: migration_20261214_130000_legacy_datelines.up,
     down: migration_20261214_130000_legacy_datelines.down,
     name: '20261214_130000_legacy_datelines',
+  },
+  {
+    up: migration_20261218_120000_link_event_paper_attachments.up,
+    down: migration_20261218_120000_link_event_paper_attachments.down,
+    name: '20261218_120000_link_event_paper_attachments',
   },
 ];

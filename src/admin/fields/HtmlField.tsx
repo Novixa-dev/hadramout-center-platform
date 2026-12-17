@@ -8,6 +8,7 @@ import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import { editorStrings } from '../i18n.ts';
 import { normalizeScholarlyArabic } from '../../lib/arabic-assist.ts';
+import { LinkPickerModal, MediaPickerModal } from './MediaPickerModal.tsx';
 
 /**
  * Modern WYSIWYG editor for article/news/page bodies. It edits the same HTML the site renders;
@@ -29,6 +30,8 @@ export const HtmlField: TextareaFieldClientComponent = ({ path: pathFromProps, f
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [showMediaModal, setShowMediaModal] = useState(false);
+  const [linkModalInit, setLinkModalInit] = useState<string | null>(null);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -62,16 +65,12 @@ export const HtmlField: TextareaFieldClientComponent = ({ path: pathFromProps, f
   const chain = () => editor!.chain().focus();
 
   const addLink = () => {
-    const prev = editor!.getAttributes('link').href as string | undefined;
-    const url = window.prompt(t.linkPrompt, prev ?? 'https://');
-    if (url === null) return;
-    if (url === '') chain().extendMarkRange('link').unsetLink().run();
-    else chain().extendMarkRange('link').setLink({ href: url }).run();
+    const prev = (editor!.getAttributes('link').href as string | undefined) ?? '';
+    setLinkModalInit(prev);
   };
 
   const addImage = () => {
-    const src = window.prompt(t.imagePrompt, 'https://');
-    if (src) chain().setImage({ src, alt: window.prompt(t.altPrompt, '') ?? '' }).run();
+    setShowMediaModal(true);
   };
 
   // Scholarly Arabic typography normalization
@@ -251,6 +250,32 @@ export const HtmlField: TextareaFieldClientComponent = ({ path: pathFromProps, f
         </div>
         {description ? <FieldDescription description={description} path={path} /> : null}
       </div>
+      {showMediaModal ? (
+        <MediaPickerModal
+          lang={i18n.language === 'en' ? 'en' : 'ar'}
+          onSelect={({ src, alt }) => {
+            chain().setImage({ src, alt }).run();
+            setShowMediaModal(false);
+          }}
+          onClose={() => setShowMediaModal(false)}
+        />
+      ) : null}
+      {linkModalInit !== null ? (
+        <LinkPickerModal
+          lang={i18n.language === 'en' ? 'en' : 'ar'}
+          initialUrl={linkModalInit}
+          onApply={(url) => {
+            if (url) chain().extendMarkRange('link').setLink({ href: url }).run();
+            else chain().extendMarkRange('link').unsetLink().run();
+            setLinkModalInit(null);
+          }}
+          onRemove={() => {
+            chain().extendMarkRange('link').unsetLink().run();
+            setLinkModalInit(null);
+          }}
+          onClose={() => setLinkModalInit(null)}
+        />
+      ) : null}
     </div>
   );
 };

@@ -11,6 +11,7 @@ import { describe, bodyImageSources } from '../../../../../lib/seo-text.ts';
 import { appConfig } from '../../../../../lib/runtime-light.ts';
 import { withHeadingIds } from '../../../../../lib/html-utils.ts';
 import { localizeLegacyMedia } from '../../../../../lib/legacy-media.ts';
+import { findProceedingsBook, resolvePaperLink } from '../../../../../lib/event-attachments.ts';
 import { formatHijri } from '../../../../../lib/dates.ts';
 import { readingMinutes } from '../../../../../lib/arabic.ts';
 import { htmlToText } from '../../../../../lib/sanitize.ts';
@@ -233,12 +234,17 @@ export default async function DetailPage({ params, searchParams }: Props) {
   const reading = type === 'article' || type === 'news';
 
   // related content, neighbours and (for issues) the table of contents — all from real relationships
-  const [nr, byAuthor, issueContents, reviews] = await Promise.all([
+  const [nr, byAuthor, issueContents, reviews, allBooks] = await Promise.all([
     neighboursAndRelated(type, doc.id),
     authors[0] && (type === 'article' || type === 'book') ? queryArchive({ type, lang: locale, author: authors[0].id, limit: 6 }) : Promise.resolve(null),
     type === 'magazine' ? queryArchive({ type: 'article', lang: locale, magazineId: doc.id, sort: 'oldest', limit: 200 }) : Promise.resolve(null),
     reviewable ? approvedReviews(type as 'book' | 'article' | 'magazine', doc.id) : Promise.resolve<ReviewSummary | null>(null),
+    isEvent ? queryArchive({ type: 'book', lang: 'ar', limit: 100 }) : Promise.resolve(null),
   ]);
+  const proceedingsBook = isEvent && allBooks?.docs.length
+    ? findProceedingsBook(doc.title, allBooks.docs.map((b) => ({ id: b.id, title: b.title, pdf: typeof b.pdf === 'string' ? b.pdf : null })))
+    : null;
+  const proceedingsPdf = proceedingsBook?.pdf ? localizeLegacyMedia(proceedingsBook.pdf) : null;
   const neighbourDocs = await getDocsByIds(info.slug, [nr.newer?.id, nr.older?.id, ...nr.related.map((r) => r.id)].filter((x): x is number => typeof x === 'number'), locale, { light: true });
   const byId = new Map(neighbourDocs.map((d) => [d.id, d]));
   const newer = nr.newer ? byId.get(nr.newer.id) : undefined;
@@ -568,33 +574,91 @@ export default async function DetailPage({ params, searchParams }: Props) {
               </section>
             ) : null}
 
+            {isEvent && proceedingsBook && proceedingsPdf ? (
+              <section className="box box--tint" style={{ marginBlockStart: 'var(--space-7)', padding: 'var(--space-5)', borderInlineStart: '4px solid var(--primary)' }} aria-labelledby="proceedings-h">
+                <p style={{ margin: '0 0 var(--space-1)', fontSize: 'var(--step--2)', color: 'var(--primary)', fontWeight: 700 }}>{t('event.proceedingsTitle')}</p>
+                <h2 id="proceedings-h" style={{ fontSize: 'var(--step-1)', margin: '0 0 var(--space-3)' }}>{proceedingsBook.title}</h2>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
+                  <a href={proceedingsPdf} target="_blank" rel="noopener noreferrer" className="btn btn--primary" style={{ fontSize: 'var(--step--1)' }}>
+                    <Icon name="download" /> {t('event.proceedingsDownload')}
+                  </a>
+                  <Link href={href(`/books/${proceedingsBook.id}`)} className="btn btn--secondary" style={{ fontSize: 'var(--step--1)' }}>
+                    {t('event.proceedingsBook')}
+                  </Link>
+                </div>
+              </section>
+            ) : null}
+
             {isEvent && papers.length > 0 ? (
               <section style={{ marginBlockStart: 'var(--space-8)' }} aria-labelledby="papers-h">
                 <SectionHead title={t('event.papers')} id="papers-h" as="h2" />
                 <div style={{ display: 'grid', gap: 'var(--space-4)', marginBlockStart: 'var(--space-4)' }}>
                   {papers.map((paper, idx) => {
-                    const fileHref = paper.fileUrl || (typeof paper.file === 'object' && paper.file?.url ? paper.file.url : null);
-                    const localizedFileHref = fileHref ? localizeLegacyMedia(fileHref) : null;
+                    const resolved = resolvePaperLink(paper, locale);
+                    const requestHref = href(`/contact?kind=book_request&subject=${encodeURIComponent(`${paper.title} — ${doc.title}`)}`);
                     return (
                       <div key={idx} className="box" style={{ padding: 'var(--space-4)', borderColor: 'var(--border)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
-                          <div>
-                            <h3 style={{ fontSize: 'var(--step-0)', marginBlockEnd: 'var(--space-1)' }}>{paper.title}</h3>
+                          <div style={{ flex: '1 1 260px' }}>
+                            <h3 style={{ fontSize: 'var(--step-0)', marginBlockEnd: 'var(--space-1)' }}>
+                              {resolved?.kind === 'article' ? <Link href={resolved.href}>{paper.title}</Link> : paper.title}
+                            </h3>
                             <p style={{ color: 'var(--text-2)', fontSize: 'var(--step--1)', margin: 0, fontWeight: 500 }}>
                               {paper.researcher}
                             </p>
                           </div>
-                          {localizedFileHref ? (
-                            <a
-                              href={localizedFileHref}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="btn btn--secondary"
-                              style={{ fontSize: 'var(--step--1)', padding: '0.4rem 0.8rem' }}
-                            >
-                              <Icon name="download" /> {t('event.downloadPaper')}
-                            </a>
-                          ) : null}
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', alignItems: 'center' }}>
+                            {resolved?.kind === 'pdf' ? (
+                              <a
+                                href={resolved.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn btn--primary"
+                                style={{ fontSize: 'var(--step--1)', padding: '0.4rem 0.85rem' }}
+                              >
+                                <Icon name="download" /> {t('event.downloadPaper')}
+                              </a>
+                            ) : resolved?.kind === 'article' ? (
+                              <Link
+                                href={resolved.href}
+                                className="btn btn--primary"
+                                style={{ fontSize: 'var(--step--1)', padding: '0.4rem 0.85rem' }}
+                              >
+                                {t('event.readPaper')}
+                              </Link>
+                            ) : resolved?.kind === 'external' ? (
+                              <a
+                                href={resolved.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn btn--secondary"
+                                style={{ fontSize: 'var(--step--1)', padding: '0.4rem 0.85rem' }}
+                              >
+                                <Icon name="external" /> {t('event.openAttachment')}
+                              </a>
+                            ) : (
+                              <>
+                                {proceedingsPdf ? (
+                                  <a
+                                    href={proceedingsPdf}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="btn btn--secondary"
+                                    style={{ fontSize: 'var(--step--1)', padding: '0.4rem 0.8rem' }}
+                                  >
+                                    <Icon name="download" /> {t('event.inProceedings')}
+                                  </a>
+                                ) : null}
+                                <Link
+                                  href={requestHref}
+                                  className="btn btn--ghost"
+                                  style={{ fontSize: 'var(--step--2)', padding: '0.35rem 0.7rem' }}
+                                >
+                                  {t('event.requestPaper')}
+                                </Link>
+                              </>
+                            )}
+                          </div>
                         </div>
                         {paper.abstract ? (
                           <p style={{ color: 'var(--text-2)', fontSize: 'var(--step--1)', marginBlockStart: 'var(--space-3)', marginBlockEnd: 0, lineHeight: 1.7 }}>
