@@ -1,5 +1,6 @@
 import { Forbidden, type CollectionConfig } from 'payload';
 import { isAdmin, L } from './shared.ts';
+import { isEmailDeliveryEnabled } from '../lib/email.ts';
 
 type StaffUser = { id?: number | string; role?: string } | null | undefined;
 
@@ -14,12 +15,12 @@ export const Users: CollectionConfig = {
     cookies: { sameSite: 'Lax', secure: process.env.NODE_ENV === 'production' },
   },
   hooks: {
-    // No email adapter is configured, so a reset email can never reach anyone (SEC-012). Enforced here, at the operation,
+    // Refuse password-reset requests while outbound SMTP is disabled (SEC-012). Enforced here, at the operation,
     // because Payload matches endpoint paths case-insensitively (/api/users/Forgot-Password reaches the same handler);
-    // the proxy check is only the early answer. Set MAIL_PROVIDER once a mail adapter exists.
+    // the proxy check is only the early answer. Unlocks automatically once MAIL_PROVIDER=smtp + SMTP_HOST are active.
     beforeOperation: [
       ({ operation, req }) => {
-        if (operation === 'forgotPassword' && !process.env.MAIL_PROVIDER) throw new Forbidden(req.t);
+        if (operation === 'forgotPassword' && !isEmailDeliveryEnabled()) throw new Forbidden(req.t);
       },
     ],
   },

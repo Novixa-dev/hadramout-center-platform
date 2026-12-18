@@ -1,10 +1,13 @@
 import type { AdminViewServerProps } from 'payload';
 import { Logo } from './Brand.tsx';
+import { isEmailDeliveryEnabled } from '../lib/email.ts';
+import { ForgotPasswordForm } from './ForgotPasswordForm.tsx';
 
 /**
- * Replaces Payload's "forgot password" screen while the site has no email provider (none is configured in
- * payload.config.ts): Payload's own screen promises an email that is only written to the server log. Staff are told the
- * real procedure instead. Remove this view (admin.components.views.forgot) once an email adapter is added.
+ * Replaces Payload's default "forgot password" screen:
+ * - While outbound SMTP is disabled, explains the real procedure (an admin sets a temporary password) and avoids
+ *   promising an email that cannot be delivered (SEC-012).
+ * - Automatically switches to a bilingual password-reset form as soon as SMTP delivery is enabled in production.
  */
 const TEXT = {
   ar: {
@@ -28,18 +31,25 @@ export function ForgotPassword({ initPageResult }: AdminViewServerProps) {
   const lang = req.i18n?.language === 'en' ? 'en' : 'ar';
   const t = TEXT[lang];
   const admin = req.payload.config.routes.admin;
+  const emailActive = isEmailDeliveryEnabled();
   return (
     <div className="hc-forgot" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <div className="hc-forgot__brand">
         <Logo i18n={{ language: lang }} />
       </div>
       <h1>{t.title}</h1>
-      <p>{t.body}</p>
-      <p>{t.how}</p>
-      <p className="hc-forgot__note">{t.locked}</p>
-      <a className="btn btn--style-primary btn--size-medium" href={`${admin}/login`}>
-        {t.back}
-      </a>
+      {emailActive ? (
+        <ForgotPasswordForm lang={lang} loginUrl={`${admin}/login`} />
+      ) : (
+        <>
+          <p>{t.body}</p>
+          <p>{t.how}</p>
+          <p className="hc-forgot__note">{t.locked}</p>
+          <a className="btn btn--style-primary btn--size-medium" href={`${admin}/login`}>
+            {t.back}
+          </a>
+        </>
+      )}
     </div>
   );
 }

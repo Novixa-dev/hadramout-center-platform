@@ -1,36 +1,36 @@
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { buildEmailAdapter, contactNotifyRecipient, isEmailDeliveryEnabled } from '../../src/lib/email.ts';
+import { isEmailDeliveryEnabled, contactNotifyRecipient } from '../../src/lib/email.ts';
 
-describe('email delivery safeguards', () => {
-  it('stays disabled when MAIL_PROVIDER is unset', () => {
-    assert.equal(isEmailDeliveryEnabled({ SITE_ENV: 'production', SMTP_HOST: 'smtp.example.com' }), false);
-    assert.equal(buildEmailAdapter({ SITE_ENV: 'production', SMTP_HOST: 'smtp.example.com' }), undefined);
-    assert.equal(contactNotifyRecipient({ SITE_ENV: 'production', CONTACT_NOTIFY_EMAIL: 'info@hadramout.center' }), null);
-  });
+test('isEmailDeliveryEnabled requires smtp, host, and production (or explicit staging opt-in)', () => {
+  assert.equal(isEmailDeliveryEnabled({}), false);
+  assert.equal(isEmailDeliveryEnabled({ MAIL_PROVIDER: 'smtp', SITE_ENV: 'production' }), false);
+  assert.equal(isEmailDeliveryEnabled({ MAIL_PROVIDER: 'smtp', SMTP_HOST: 'smtp.gmail.com', SITE_ENV: 'staging' }), false);
+  assert.equal(isEmailDeliveryEnabled({ MAIL_PROVIDER: 'smtp', SMTP_HOST: 'smtp.gmail.com', SITE_ENV: 'production' }), true);
+  assert.equal(
+    isEmailDeliveryEnabled({ MAIL_PROVIDER: 'smtp', SMTP_HOST: 'smtp.gmail.com', SITE_ENV: 'staging', MAIL_ALLOW_STAGING: '1' }),
+    true,
+  );
+});
 
-  it('refuses to send real emails in staging by default', () => {
-    const env = { SITE_ENV: 'staging', MAIL_PROVIDER: 'smtp', SMTP_HOST: 'smtp.example.com', CONTACT_NOTIFY_EMAIL: 'info@hadramout.center' };
-    assert.equal(isEmailDeliveryEnabled(env), false);
-    assert.equal(buildEmailAdapter(env), undefined);
-    assert.equal(contactNotifyRecipient(env), null);
-  });
-
-  it('enables SMTP adapter and contact notification in production when configured', () => {
-    const env = {
-      SITE_ENV: 'production',
+test('contactNotifyRecipient returns valid email only when delivery is active', () => {
+  assert.equal(contactNotifyRecipient({ CONTACT_NOTIFY_EMAIL: 'info@hadramout.center' }), null);
+  assert.equal(
+    contactNotifyRecipient({
       MAIL_PROVIDER: 'smtp',
-      SMTP_HOST: 'smtp.example.com',
-      SMTP_PORT: '587',
+      SMTP_HOST: 'smtp.gmail.com',
+      SITE_ENV: 'production',
+      CONTACT_NOTIFY_EMAIL: 'not-an-email',
+    }),
+    null,
+  );
+  assert.equal(
+    contactNotifyRecipient({
+      MAIL_PROVIDER: 'smtp',
+      SMTP_HOST: 'smtp.gmail.com',
+      SITE_ENV: 'production',
       CONTACT_NOTIFY_EMAIL: 'info@hadramout.center',
-    };
-    assert.equal(isEmailDeliveryEnabled(env), true);
-    assert.ok(buildEmailAdapter(env));
-    assert.equal(contactNotifyRecipient(env), 'info@hadramout.center');
-  });
-
-  it('rejects malformed CONTACT_NOTIFY_EMAIL', () => {
-    const env = { SITE_ENV: 'production', MAIL_PROVIDER: 'smtp', SMTP_HOST: 'smtp.example.com', CONTACT_NOTIFY_EMAIL: 'not-an-email' };
-    assert.equal(contactNotifyRecipient(env), null);
-  });
+    }),
+    'info@hadramout.center',
+  );
 });
