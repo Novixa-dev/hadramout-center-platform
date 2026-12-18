@@ -264,6 +264,46 @@ html[data-theme='dark'] {
   font-size: 0.875rem;
   color: var(--theme-elevation-650);
 }
+.hc-forgot__form {
+  display: grid;
+  gap: 0.9rem;
+}
+.hc-forgot__field {
+  display: grid;
+  gap: 0.35rem;
+  label {
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  input {
+    min-block-size: 44px;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--theme-elevation-250);
+    background: var(--theme-input-bg);
+    color: var(--theme-text);
+    font-size: 1rem;
+  }
+}
+.hc-forgot__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+.hc-forgot__status {
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  background: var(--theme-success-100, rgba(17, 70, 53, 0.1));
+  color: var(--theme-text);
+}
+.hc-forgot__error {
+  padding: 0.75rem 0.9rem;
+  border-radius: 8px;
+  background: var(--theme-error-100, rgba(180, 35, 24, 0.1));
+  color: var(--theme-error-500, #b42318);
+  font-size: 0.9rem;
+}
 
 /* ── Dashboard (src/admin/EditorialDashboard.tsx) — phone first, in the public site's own visual language ──────────────
    Paper and hairlines, Naskh headings with the short gold rule, the site's green for what matters and gold for what is being
