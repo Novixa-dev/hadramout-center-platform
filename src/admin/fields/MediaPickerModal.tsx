@@ -135,9 +135,21 @@ export const MediaPickerModal: React.FC<{
       setPreviewUrl(null);
       return;
     }
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
+    let active = true;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (!active) return;
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (/^data:image\/(jpeg|png|webp|avif|gif);base64,[A-Za-z0-9+/=]+$/.test(result)) {
+        setPreviewUrl(result);
+      } else {
+        setPreviewUrl(null);
+      }
+    };
+    reader.readAsDataURL(file);
+    return () => {
+      active = false;
+    };
   }, [file]);
 
   const handleChooseFile = (f: File | null) => {
